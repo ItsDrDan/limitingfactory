@@ -1,0 +1,47 @@
+{
+ "title": "Limiting Reagent Factory — ItsDrDan",
+ "author": "Dr. Dan (ItsDrDan)",
+ "course": "CHEM 3A and CHEM 1A",
+ "chapters": {
+  "CHEM 3A": "Chapter 11: Stoichiometry (limiting reactant, theoretical and percent yield)",
+  "CHEM 1A": "Chapter 4.3–4.4: Reaction Stoichiometry and Reaction Yields (OpenStax)"
+ },
+ "description": "Arcade factory game for limiting reactants and yield. Two parts bins feed a press that stamps out product by the balanced equation (the blueprint). The student predicts which bin runs out first and how much product comes off the line, then runs the line and watches it: the limiting bin empties (RAN OUT), the excess bin keeps its leftovers, and the crate fills. Particles first (whole molecules you can count), then moles, grams (grams → moles → moles of product → grams), % yield from a real run that comes up short (some products fall off the belt), working backward from a % yield, and grams of excess left over (subtracting: fewest decimal places). Dr. Dan's class method: assume each reactant is limiting and take each one to the same product; less product = limiting. Every wrong answer names its slip: compared grams not moles, forgot the mole ratio, the excess reactant doesn't set the yield, moles not grams, ratio upside down, mass of the reactant itself, % upside down, used instead of left over. Sig figs checked (right value, wrong sig figs = 'close'). Modes: Factory Training (6 lessons: worked example you can watch run, then 2 guided orders), Factory Floor (12 levels with stars, boss order), Daily Shift (5 orders a day, same for the class, streak), Shift Rush (timed, 3 strikes), Skill Check (10 orders; missed orders come back). ⚙ Gears from right answers buy a faster belt, bigger bins, overtime and paint (speed and looks only). CHEM 3A uses the friendlier ratios; CHEM 1A adds 4 Fe + 3 O₂, 2 Al + 3 Cl₂ and propane.",
+ "tags": [
+  "arcade",
+  "CHEM 3A",
+  "CHEM 1A",
+  "chemistry",
+  "stoichiometry",
+  "limiting reactant",
+  "limiting reagent",
+  "excess reactant",
+  "mole ratio",
+  "theoretical yield",
+  "percent yield",
+  "actual yield",
+  "leftover",
+  "grams to moles",
+  "particle diagrams",
+  "sig figs"
+ ],
+ "version": "1.0",
+ "status": "working",
+ "provides": [
+  {
+   "what": "Limiting-reactant order builder: makeOrder(kind, opt, seed) gives one seeded problem (kind part | mol | gram | yield (v: pct, full, back) | left; opt guided, trap, left, course) with step-by-step questions (product from each reactant, limiting pick, theoretical yield, leftover, % yield, actual yield), sig figs, real-slip trap answers with reasons (grams not moles, forgot the ratio, excess reactant, moles not grams, flipped ratio, reactant mass, used vs left, % upside down) and the class-method worked solution as conversion chains. Equations and atomic masses copied from Stoichiometry Quest",
+   "where": "index.html (between CORE-START and CORE-END: EQS, SETS, MASSES, FORMULAS, mm, mmSum, makeOrder, BUILD, trapFor)",
+   "use": "Copy the CORE block; tools/check.js shows how to load it in Node. Same seed + same opt = same order, so a missed order can come back unchanged"
+  },
+  {
+   "what": "Independent limiting-reactant re-solver: reads the givens from the prompt text and re-solves two ways (product from each reactant; moles of B needed vs moles there), checks leftover sig figs by the fewest-decimal-places rule, traps ≥ 3% from the answer, and data vs Stoichiometry Quest",
+   "where": "limitingfactory/tools/check.js",
+   "use": "~/.local/node/bin/node limitingfactory/tools/check.js [rounds]"
+  },
+  {
+   "what": "Factory canvas: two reactant bins, a press that stamps products by the balanced equation, a belt and a crate; draws CPK-colored molecules from a formula, animates each stamp, shows the limiting bin RAN OUT, the leftovers, and products falling off for a % yield run",
+   "where": "index.html (FX object: mol(), bin(), press(), belt(), crate(), play())",
+   "use": "Copy FX and give it an order with B (a, b, P, lim, ex, e) and vis {cyc, tok, crate, left, pct}"
+  }
+ ]
+}

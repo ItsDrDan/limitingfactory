@@ -1,0 +1,18 @@
+# Limiting Reagent Factory
+
+Arcade stoichiometry game for CHEM 3A (Ch 11) and CHEM 1A (OpenStax 4.3–4.4). Will live at https://itsdrdan.github.io/limitingfactory/
+
+Current version: 1.0
+
+Two parts bins feed a press that stamps out product by the balanced equation (the blueprint). Predict which bin runs out first and how much product comes off the line, then ▶ Run the line and watch it: the limiting bin runs out, the excess bin keeps its leftovers, the crate fills.
+
+- Class method (Lectures 24–25, Ch 11 KEY; `methods.v1.js` stoich.limiting): assume each reactant is limiting and take each to the same product; less product = limiting; leftover = start − used.
+- Zones: 🧩 Recipe Room (particles) → 🧪 Mole Floor → ⚖️ Scale Room (grams) → 🔍 Quality Control (% yield, work backward) → 📦 Leftover Bay.
+- Modes: 🎓 Factory Training (6 lessons) → 🏭 Factory Floor (12 levels, stars) + 📅 Daily Shift → ⏱️ Shift Rush + 📝 Skill Check (missed orders come back).
+- ⚙ Gears buy a faster belt, bigger bins, overtime and paint (speed and looks only).
+- Reuses: Stoichiometry Quest's equations and atomic masses (copied; the check keeps them in step), methods.v1.js, calc.v1.js, mathfmt.v1.js, chemparse, tour.v2, track, present, embed, party.
+- Deep links: `?course=1A|3A`, `&mode=train|floor|daily|rush|check`, `&level=N`. Add `&mute=1` for silent test runs.
+- Check: `node tools/check.js [rounds]` re-solves every order two ways from the prompt's numbers, checks sig figs, traps (none within 3%), data vs `../stoichiometry`, and same-seed repeats. In the browser console, `audit()` runs a quick version.
+
+## Versions
+- v1.0 (2026-12-16): first release.

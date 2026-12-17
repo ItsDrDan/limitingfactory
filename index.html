@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- ============================================================================
+ LIMITING REAGENT FACTORY  ·  ItsDrDan  ·  CHEM 3A • 1A  ·  stoichiometry factory game (original design)
+ Two parts bins feed a press that stamps out product molecules by the balanced equation (the blueprint).
+ The student predicts which bin runs out first (the limiting reactant) and how much product comes off the line,
+ then runs the line and watches it happen. Particles → moles → grams → % yield → leftovers.
+ Class method (Lectures 24–25, Ch 11 KEY; methods.v1.js stoich.limiting): assume each reactant is limiting and take
+ each one all the way to the same product; the one that makes LESS product is limiting; leftover = start − used.
+ Modes: 🎓 Factory Training (6 lessons) → 🏭 Factory Floor (12 levels, stars) + 📅 Daily Shift → ⏱️ Shift Rush + 📝 Skill Check
+ (🔁 missed orders come back). Upgrades (⚙ gears from right answers) change speed and looks only, never the chemistry.
+ Built from game-template.html (2026-12-16). Shared pieces: chemparse, tour.v2, calc.v1, track, present, icons, embed,
+ party, methods.v1, mathfmt.v1. Equations and atomic masses: copied from Stoichiometry Quest (tools/check.js keeps them in step).
+ CORE block (between CORE-START and CORE-END) has no DOM: tools/check.js loads it in Node and re-solves every order two ways.
+ Deep links: ?course=1A|3A&mode=train|floor|daily|rush|check&level=N   ·   ?mute=1 for silent test runs (embed.js)
+ Version 1.0 (2026-12-16).
+============================================================================ -->
+<title>Limiting Reagent Factory • ItsDrDan • CHEM 3A • 1A</title>
+<meta name="description" content="Run a chemistry factory: find the limiting reactant, theoretical yield, percent yield and leftovers. A CHEM 3A and 1A study game by Dr. Dan.">
+<meta property="og:title" content="Limiting Reagent Factory">
+<meta property="og:description" content="Find the bin that runs out first, predict the product, then run the line. Limiting reactant, theoretical and percent yield.">
+<meta property="og:image" content="https://itsdrdan.github.io/limitingfactory/share.jpg">
+<script src="https://itsdrdan.github.io/games/brand/chemparse.v2.js"></script>
+<script src="https://itsdrdan.github.io/games/brand/tour.v2.js"></script>
+<script src="https://itsdrdan.github.io/games/brand/calc.v1.js"></script>
+<script src="https://itsdrdan.github.io/games/brand/mathfmt.v1.js"></script>
+<script src="https://itsdrdan.github.io/games/track.js" defer></script>
+<script src="../finalexam/assets/present.js" defer></script>
+<script src="https://itsdrdan.github.io/games/brand/icons.js" defer></script>
+<script src="https://itsdrdan.github.io/games/brand/embed.js" defer></script>
+<script src="https://itsdrdan.github.io/games/brand/party.v1.js" defer></script>
+<script src="https://itsdrdan.github.io/games/brand/methods.v1.js" defer></script>
+<style>
+:root{--ink:#22313b;--muted:#5c6a75;--line:#e4dfd3;--card:#fffefa;--blue:#4a9fd6}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:var(--ink);line-height:1.45;min-height:100vh;
+ background:radial-gradient(circle at 8% -5%,#dff0ff 0,transparent 38%),radial-gradient(circle at 95% 5%,#ffe6df 0,transparent 34%),linear-gradient(120deg,#f3faff,#fffaf2 50%,#fff3f1);background-attachment:fixed}
+button,input,select{font:inherit;color:inherit}.hidden{display:none!important}
+html{touch-action:manipulation}   /* required: stops iOS Safari zooming when a student double-taps a button */
+button{-webkit-user-select:none;user-select:none;touch-action:manipulation}
+#nextBottom{width:100%;margin-top:10px}
+.app{max-width:1280px;margin:0 auto;padding:14px 14px 40px}
+.card{background:var(--card);border:1px solid #dfe8ef;border-radius:22px;box-shadow:0 8px 22px #2a5a7a10;padding:18px}
+.hero{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:18px 26px;border-radius:24px;border:1px solid #d9e6f1;background:linear-gradient(115deg,#fff,#f0f8ff 55%,#fff1ee);box-shadow:0 12px 30px #2a5a7a14}
+.badge{display:inline-block;background:#fff;border:1px solid #e3dccd;border-radius:999px;padding:5px 12px;font-size:13px;font-weight:800}
+.hero h1{margin:6px 0 4px;font-size:clamp(28px,4.2vw,46px);line-height:1.08;font-weight:900;letter-spacing:-.02em}
+.hero h1 .a{color:#e0675a}.hero h1 .b{background:linear-gradient(90deg,#2f8fd0,#43b6a8);-webkit-background-clip:text;background-clip:text;color:transparent}
+.subtitle{margin:0;color:var(--muted);font-size:15.5px}
+.logo{width:96px;flex:0 0 96px;position:relative}.logo svg,.logo img{display:block;width:100%;height:auto}.logo img{position:absolute;inset:0;border-radius:50%}
+.course{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.course button{min-height:44px;padding:6px 14px;border-radius:999px;border:2px solid #cfdbe6;background:#fff;font-weight:900;cursor:pointer}
+.course button.on{background:#263840;color:#fff;border-color:#263840}
+.modes>.dd-group,.modes>.dd-mgroup>.dd-group{grid-column:1/-1;margin:6px 0 0}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:10px 0}
+.mode{cursor:pointer;text-align:left;border:2px solid var(--ma);border-bottom-width:5px;border-radius:16px;background:linear-gradient(145deg,#ffffffa6,var(--mb));padding:10px 12px;display:grid;grid-template-columns:44px 1fr;column-gap:10px;align-items:center;min-height:64px;box-shadow:0 4px 12px #2634400d;transition:transform .15s,box-shadow .15s}
+.mode:hover{transform:translateY(-3px);box-shadow:0 10px 20px #26344018}
+.mode.on{outline:3px solid var(--ma);outline-offset:3px}
+.mode .ic{grid-row:span 2;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:var(--ma);color:#fff;font-size:22px}
+.mode b{font-size:17px;line-height:1.2}.mode small{font-size:12px;color:#4c5a65;font-weight:600}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 340px;grid-template-areas:"card ref" "card jour" "card vid";gap:14px;align-items:start;margin-top:10px}
+#practice{grid-area:card;position:relative;overflow:hidden}#refPanel{grid-area:ref}#journey{grid-area:jour}#videoPanel{grid-area:vid}
+#practice:before{content:'';position:absolute;left:0;right:0;top:0;height:6px;background:linear-gradient(90deg,#e0675a,#f7c968,#43b6a8,#2f8fd0,#ad8cce)}
+.toprow{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.toprow h2{margin:0;font-size:25px;font-weight:900;flex:1 1 auto}
+.tools{display:flex;gap:6px;flex-wrap:wrap}
+.stat{display:inline-flex;flex-direction:column;align-items:center;min-width:70px;padding:5px 10px;border-radius:14px;line-height:1.05}
+.stat b{font-size:21px;font-weight:900}.stat small{font-size:11.5px;font-weight:800;color:#4c5a65}
+.s1{background:#e5f6ea}.s2{background:#fff1d1}.s3{background:#efe8fb}.s4{background:#e6f2ff}.pop b{animation:pop .45s}@keyframes pop{40%{transform:scale(1.35)}}
+.hud{display:flex;gap:8px;flex-wrap:wrap;align-items:stretch;margin:8px 0}
+.goal{flex:1 1 200px;display:flex;align-items:center;gap:8px;background:#f2f8ff;border:2px solid #cfe2f3;border-radius:14px;padding:6px 12px;font-weight:800;font-size:15px;min-height:48px}
+.goal .gp{margin-left:auto;background:#fff;border-radius:999px;padding:2px 10px;border:1px solid #cfe2f3;white-space:nowrap}
+.goal.warn{background:#fff1ee;border-color:#f2b8ae}
+.lvrow{display:flex;gap:6px;overflow-x:auto;padding:4px 2px 6px;margin:6px 0 0;scrollbar-width:thin}
+.lv{flex:0 0 auto;min-width:48px;min-height:48px;border-radius:12px;border:2px solid #d8d1c2;background:#fff;font-weight:900;cursor:pointer;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;padding:3px 6px}
+.lv small{font-size:10.5px;color:#c9962b;letter-spacing:-.5px}.lv.on{background:#263840;color:#fff;border-color:#263840}.lv.on small{color:#ffd77a}
+.lv .z{font-size:15px}
+/* the factory + the order ticket */
+.play{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px;align-items:start}
+.fxcol{position:sticky;top:8px}
+.fxwrap{position:relative;border-radius:18px;overflow:hidden;border:2px solid #d6e2ec;background:#eef4f8}
+#fx{display:block;width:100%;height:240px;cursor:pointer}
+.bp{margin:6px 0 0;text-align:center;font-weight:800;font-size:16px;background:#fff;border:2px solid #cfe2f3;border-radius:12px;padding:6px 8px}
+.bp small{display:block;font-size:11.5px;color:var(--muted);font-weight:700}
+.fxnote{font-size:12px;color:var(--muted);text-align:center;margin:4px 0 0}
+.ticket{background:#fffdf6;border:2px dashed #e5cf9f;border-radius:16px;padding:12px 14px;min-height:120px}
+.tkhead{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:900;font-size:13.5px;color:#8a6a2a;text-transform:uppercase;letter-spacing:.03em}
+.tkhead .kt{background:#fff3d6;border-radius:999px;padding:2px 10px;text-transform:none;letter-spacing:0}
+.prompt{font-size:17px;font-weight:600;margin:8px 0}
+.done{list-style:none;padding:0;margin:6px 0}.done li{font-size:14.5px;padding:4px 0;border-bottom:1px dotted #e8e0cc}.done li b{color:#2f7a45}
+.sq{font-weight:800;font-size:18px;margin:10px 0 8px}
+.picks{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.opt{display:flex;gap:10px;align-items:center;justify-content:center;background:#fff;border:2px solid #dcd6c8;border-bottom-width:4px;border-radius:16px;padding:10px 14px;min-height:58px;font-size:19px;font-weight:800;cursor:pointer}
+.opt .L{flex:0 0 28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:14px;font-weight:900}
+.opt.sel{border-color:var(--blue);background:#eaf5fd}.opt.right{border-color:#4fa36a;background:#e8f7ec}.opt.wrong{border-color:#d9776f;background:#fdeeed}
+.numrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.num{flex:1;min-width:150px;min-height:54px;font-size:20px;font-weight:700;border:2px solid #9fb6c8;border-radius:14px;padding:8px 14px}
+.unit{font-size:17px;font-weight:800}
+.tip{font-size:13px;color:var(--muted);margin:4px 2px}
+.btnrow{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:10px;margin-top:12px}
+.hintbox{display:none;margin-top:10px;border-radius:14px;padding:10px 14px;border-left:7px solid #efc94c;background:linear-gradient(90deg,#fff5d2,#fffbec);font-weight:600}.hintbox.on{display:block}
+.fb{margin-top:10px;border-radius:14px;line-height:1.55}
+.fb.good{border-left:7px solid #4fa36a;background:linear-gradient(90deg,#e6f6ea,#f4fbf6);padding:12px 14px}
+.fb.bad{border-left:7px solid #d9776f;background:linear-gradient(90deg,#fdecea,#fff7f6);padding:12px 14px}
+.fb.info{border-left:7px solid #82afd2;background:#f2f8ff;padding:12px 14px}
+.sol{margin:6px 0 0;padding-left:20px}.sol li{margin:6px 0}
+.chain{display:inline;line-height:2.5}
+.frc{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 3px;font-size:.88em;line-height:1.2}.frc>span:first-child{border-bottom:1.5px solid currentColor;padding:0 3px}.frc>span{padding:0 3px}
+.fm{white-space:nowrap}
+.linkbtn{border:0;background:none;padding:0;color:#2f7fbf;font-weight:800;cursor:pointer;text-decoration:underline;min-height:0}
+.coach{display:flex;gap:10px;align-items:flex-start}.coach img{width:56px;height:56px;border-radius:14px;flex:0 0 56px}.summary img.cheer{width:96px;height:96px}
+.coach p{margin:0 0 6px}
+.summary{text-align:center}.summary .stars{font-size:38px;letter-spacing:4px}.summary table{margin:8px auto;border-collapse:collapse;font-size:14px}.summary td{padding:3px 8px;border-bottom:1px solid #eee;text-align:left}
+/* upgrades */
+.ov{position:absolute;inset:0;z-index:6;display:flex;align-items:flex-start;justify-content:center;padding:12px;background:#1d2430b8;border-radius:20px;overflow:auto}
+.ov .box{background:#fffefa;border-radius:18px;padding:14px 16px;max-width:460px;width:100%;box-shadow:0 10px 30px #0005}
+.upg{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;border:2px solid #e6e0d2;border-radius:14px;padding:8px 10px;margin:8px 0;background:#fff}
+.upg .i{font-size:26px;text-align:center}.upg small{display:block;color:var(--muted);font-size:12.5px}
+.pips{letter-spacing:2px;color:#d9a441}
+/* side panels */
+.side{padding:0}.side>summary{cursor:pointer;list-style:none;padding:12px 16px;font-weight:900;font-size:17px;min-height:48px;display:flex;align-items:center;gap:8px;border-radius:22px}
+.side>summary::-webkit-details-marker{display:none}.side>summary:after{content:'▸';margin-left:auto;transition:transform .15s}.side[open]>summary:after{transform:rotate(90deg)}
+.side>.body{padding:6px 16px 14px}
+#refPanel>summary{background:linear-gradient(120deg,#f2ecff,#eaf5ff)}#videoPanel>summary{background:linear-gradient(120deg,#fff1e6,#fdeef2)}#journey>summary{background:linear-gradient(120deg,#fff8e6,#eef6ff)}
+.refcard{background:#fff;border:1px solid #e6e0d2;border-left:5px solid #82afd2;border-radius:12px;padding:7px 10px;font-size:13.5px;margin-bottom:7px}
+.xprow{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;font-weight:800;font-size:14px}
+.track{height:12px;background:#ece5d6;border-radius:99px;overflow:hidden}.fill{height:100%;width:0;background:linear-gradient(90deg,#8fd8c8,#f7c968);transition:width .3s}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-top:10px}
+.bdg{border:2px dashed #d5dce2;border-radius:12px;padding:7px 9px;font-size:12.5px;opacity:.55;background:#fff}.bdg.got{opacity:1;border:2px solid #f0cf86;background:#fff8e6}.bdg b{display:block;font-size:13.5px}
+.vidcard{background:linear-gradient(120deg,#fff7ef,#fdf0f4);border:1px solid #f1d9cf;border-radius:14px;padding:9px 12px;margin-bottom:10px}
+.vidcard small{display:block;font-size:11.5px;font-weight:900;text-transform:uppercase;color:#c0645a}
+.vwrap{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#222}.vwrap iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,30px);opacity:0;background:#fff8e6;border:3px solid #f0cf86;border-radius:16px;padding:12px 18px;font-weight:800;pointer-events:none;transition:.3s;z-index:50}.toast.on{opacity:1;transform:translate(-50%,0)}
+.confetti{position:fixed;top:-20px;width:10px;height:14px;border-radius:2px;animation:fall 3s linear forwards;z-index:40;pointer-events:none}@keyframes fall{to{transform:translateY(calc(var(--ddVh,1vh)*105)) rotate(720deg)}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media(max-width:1000px){.main{grid-template-columns:1fr;grid-template-areas:"card" "ref" "jour" "vid"}}
+@media(max-width:820px){.play{grid-template-columns:1fr}.fxcol{position:static}}
+@media(max-width:700px){.app{padding:10px}.card{padding:12px}.hero{padding:12px 14px}.subtitle{display:none}.logo{width:64px;flex-basis:64px}
+ .btnrow{grid-template-columns:1fr 1fr}.btnrow .dd-btn{grid-column:1/-1}.toprow h2{font-size:21px}.prompt{font-size:16px}.sq{font-size:17px}.stat{min-width:0;flex:1}.goal{flex-basis:100%}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<link rel="stylesheet" href="https://itsdrdan.github.io/games/brand/itsdrdan.css">
+</head><body>
+<div class="toast" id="toast" role="status"></div>
+<div class="app">
+<section class="hero"><div>
+ <span class="badge">🏭 Limiting Reactant &amp; Yield • ItsDrDan • CHEM 3A • 1A</span>
+ <h1><span class="a">Limiting Reagent</span> <span class="b">Factory!</span></h1>
+ <p class="subtitle">Find the bin that runs out first, predict the product, then run the line.</p>
+ <div class="course" id="coursePick"></div>
+</div>
+<div class="logo" aria-hidden="true"><img src="assets/logo.webp" alt="" width="96" height="96" onerror="this.remove()"><svg viewBox="0 0 96 96"><circle cx="48" cy="48" r="46" fill="#eef6fb" stroke="#b8d4ea" stroke-width="3"/>
+ <path d="M12 70h72v10H12z" fill="#5f6b7a"/><g fill="#8a96a5"><circle cx="20" cy="75" r="3"/><circle cx="34" cy="75" r="3"/><circle cx="48" cy="75" r="3"/><circle cx="62" cy="75" r="3"/><circle cx="76" cy="75" r="3"/></g>
+ <rect x="36" y="20" width="24" height="30" rx="4" fill="#f2a65a" stroke="#c67a30" stroke-width="2.5"/><rect x="40" y="50" width="16" height="8" fill="#c67a30"/>
+ <path d="M14 26h16l-4 18h-8z" fill="#9fd3f5" stroke="#5f9bc4" stroke-width="2"/><path d="M14 46h16l-4 18h-8z" fill="#ffd38f" stroke="#d9a441" stroke-width="2"/>
+ <g><circle cx="70" cy="62" r="6" fill="#e8554e"/><circle cx="64" cy="66" r="3.5" fill="#fff" stroke="#9aa" stroke-width="1"/><circle cx="76" cy="66" r="3.5" fill="#fff" stroke="#9aa" stroke-width="1"/></g></svg></div>
+</section>
+<ol class="dd-steps" aria-label="How to play"><li><i>1</i><span>Read the blueprint</span></li><li><i>2</i><span>Predict, then <b>Check</b></span></li><li><i>3</i><span><b>Run the line</b> to see it</span></li></ol>
+<div class="dd-help"><span id="tourSlot"></span><details class="dd-tips"><summary>More tips</summary><ul>
+ <li>New here? Start with <b>Factory Training</b>, then <b>Factory Floor</b>, then <b>Shift Rush</b> and the <b>Skill Check</b>.</li>
+ <li>Class method: assume each reactant is limiting and take each one to the <b>same product</b>. The one that makes <b>less</b> is limiting.</li>
+ <li>Wrong? It tells you why (grams vs moles, the ratio, the excess reactant). Fix it and check again. <b>💡 Hint</b> is free.</li>
+ <li>Right answers earn <b>⚙ gears</b>. Spend them in <b>🛠 Upgrades</b> on a faster belt, bigger bins and paint.</li>
+ <li>Orders you miss come back in the <b>📝 Skill Check</b> so you can fix them.</li></ul></details></div>
+<nav class="modes dd-modes-wide" id="modes" aria-label="Choose a mode"></nav>
+<div class="main">
+<section class="card" id="practice">
+ <div class="toprow"><h2 id="modeTitle">Factory Training</h2><div class="tools"><button type="button" class="dd-btn-quiet" id="upgBtn">🛠 Upgrades</button><button type="button" class="dd-btn-quiet" id="sndBtn" aria-pressed="true">🔊 Sound</button></div></div>
+ <div class="lvrow" id="lvRow" role="group" aria-label="Levels"></div>
+ <div class="hud" id="hud"><span class="stat s1"><b id="hOrder">1/3</b><small>🧾 Order</small></span><span class="stat s2"><b id="hGears">0</b><small>⚙ Gears</small></span><span class="stat s3"><b id="hStreak">0</b><small>🔥 Streak</small></span><div class="goal" id="goal"></div></div>
+ <div class="play">
+  <div class="fxcol"><div class="fxwrap" id="fxWrap"><canvas id="fx" role="img" aria-label="The factory: two parts bins feed a press; products ride the belt to the crate."></canvas></div>
+   <div class="bp" id="bp"></div><p class="fxnote" id="fxNote"></p></div>
+  <div>
+   <div class="ticket" id="ticket"></div>
+   <div class="btnrow dd-answer" id="btnRow"><button class="btn dd-btn" id="checkBtn">Check</button><button class="btn dd-btn-soft dd-hint" id="hintBtn">💡 Hint</button><button class="btn dd-btn-soft dd-show" id="showBtn">👀 Show answer</button></div>
+   <div class="hintbox" id="hintBox"></div><div class="fb" id="fb" role="status" aria-live="polite"></div>
+   <button class="btn dd-btn dd-wide hidden" id="nextBottom">Next →</button>
+  </div>
+ </div>
+ <div class="ov hidden" id="ov" role="dialog" aria-modal="true" aria-labelledby="ovT"><div class="box" id="ovBox"></div></div>
+ <div class="sr" id="sr" role="status" aria-live="polite"></div>
+</section>
+<details class="card side" id="refPanel"><summary>🧠 Reference</summary><div class="body" id="refBody"></div></details>
+<details class="card side" id="journey"><summary>🧭 Chemistry Journey <span class="badge" id="jChip" style="margin-left:auto;margin-right:6px">Level 1</span></summary><div class="body">
+ <div class="xprow"><span id="lvl">Level 1</span><div class="track"><div class="fill" id="xpFill"></div></div><span id="xpTxt">0 / 100 XP</span></div>
+ <div class="badges" id="badges"></div><button class="dd-btn-quiet" id="resetBtn" style="margin-top:10px">Reset progress</button></div></details>
+<details class="card side" id="videoPanel"><summary>🎥 Learn with Dr. Dan</summary><div class="body"><div class="vidcard" id="vidCard"></div><div class="vwrap"><iframe id="player" title="Dr. Dan video" loading="lazy" allow="encrypted-media; picture-in-picture; web-share" allowfullscreen></iframe></div></div></details>
+</div></div>
+<script>
+/* ============== CORE (no DOM): equations, molar masses, order builder. tools/check.js loads this block in Node. ============== */
+/*CORE-START*/
+/* ===== Chemistry data: copied from Stoichiometry Quest (stoichiometry/index.html: masses, formulas, eqs).
+   Yellow Sheet atomic masses. tools/check.js compares these with that file, so the two games never drift. ===== */
+const MASSES={H:'1.008',He:'4.003',Li:'6.94',Be:'9.012',B:'10.81',C:'12.011',N:'14.007',O:'15.999',F:'18.998',Ne:'20.180',Na:'22.99',Mg:'24.31',Al:'26.98',Si:'28.09',P:'30.97',S:'32.06',Cl:'35.45',Ar:'39.95',K:'39.10',Ca:'40.08',Ti:'47.88',Fe:'55.85',Cu:'63.55',Zn:'65.39',Br:'79.90',Kr:'83.80',I:'126.90',Xe:'131.29',Ag:'107.87'};
+const FORMULAS={H2:{H:2},O2:{O:2},H2O:{H:2,O:1},N2:{N:2},NH3:{N:1,H:3},CH4:{C:1,H:4},CO2:{C:1,O:2},Mg:{Mg:1},MgO:{Mg:1,O:1},HCl:{H:1,Cl:1},NaOH:{Na:1,O:1,H:1},NaCl:{Na:1,Cl:1},H2SO4:{H:2,S:1,O:4},Na2SO4:{Na:2,S:1,O:4},AgNO3:{Ag:1,N:1,O:3},AgCl:{Ag:1,Cl:1},NaNO3:{Na:1,N:1,O:3},CaCl2:{Ca:1,Cl:2},Na2CO3:{Na:2,C:1,O:3},CaCO3:{Ca:1,C:1,O:3},Zn:{Zn:1},ZnCl2:{Zn:1,Cl:2},Cl2:{Cl:2},Na:{Na:1},Fe:{Fe:1},Fe2O3:{Fe:2,O:3},Al:{Al:1},AlCl3:{Al:1,Cl:3},C3H8:{C:3,H:8}};
+/* two-reactant equations from Stoichiometry Quest's eqs list (same names, coefficients and order) */
+const EQS=[
+ {name:'Water synthesis',lhs:[['H2',2],['O2',1]],rhs:[['H2O',2]]},
+ {name:'Ammonia synthesis',lhs:[['N2',1],['H2',3]],rhs:[['NH3',2]]},
+ {name:'Methane combustion',lhs:[['CH4',1],['O2',2]],rhs:[['CO2',1],['H2O',2]]},
+ {name:'Magnesium oxide',lhs:[['Mg',2],['O2',1]],rhs:[['MgO',2]]},
+ {name:'Acid neutralization',lhs:[['HCl',1],['NaOH',1]],rhs:[['NaCl',1],['H2O',1]]},
+ {name:'Sulfuric acid neutralization',lhs:[['H2SO4',1],['NaOH',2]],rhs:[['Na2SO4',1],['H2O',2]]},
+ {name:'Silver chloride precipitation',lhs:[['AgNO3',1],['NaCl',1]],rhs:[['AgCl',1],['NaNO3',1]]},
+ {name:'Calcium carbonate precipitation',lhs:[['CaCl2',1],['Na2CO3',1]],rhs:[['CaCO3',1],['NaCl',2]]},
+ {name:'Zinc and acid',lhs:[['Zn',1],['HCl',2]],rhs:[['ZnCl2',1],['H2',1]]},
+ {name:'Sodium chloride synthesis',lhs:[['Na',2],['Cl2',1]],rhs:[['NaCl',2]]},
+ {name:'Rusting iron',lhs:[['Fe',4],['O2',3]],rhs:[['Fe2O3',2]]},
+ {name:'Aluminum chloride',lhs:[['Al',2],['Cl2',3]],rhs:[['AlCl3',2]]},
+ {name:'Propane combustion',lhs:[['C3H8',1],['O2',5]],rhs:[['CO2',3],['H2O',4]]}];
+/* which equations each part of the factory uses. 3A stays on the friendlier ratios; 1A adds 4:3, 2:3 and 1:5 */
+const SETS={
+ part3A:['Water synthesis','Ammonia synthesis','Methane combustion','Magnesium oxide','Sodium chloride synthesis','Zinc and acid'],
+ partAll:['Water synthesis','Ammonia synthesis','Methane combustion','Magnesium oxide','Sodium chloride synthesis','Zinc and acid','Rusting iron','Aluminum chloride','Propane combustion'],
+ easy:['Water synthesis','Ammonia synthesis','Methane combustion','Magnesium oxide','Acid neutralization','Sulfuric acid neutralization','Silver chloride precipitation','Calcium carbonate precipitation','Zinc and acid','Sodium chloride synthesis'],
+ all:EQS.map(e=>e.name)};
+const METALS=['Mg','Na','Fe','Al','Zn'],IONIC=['MgO','NaCl','ZnCl2','Fe2O3','AlCl3','NaOH','Na2SO4','AgNO3','AgCl','NaNO3','CaCl2','Na2CO3','CaCO3'];
+const word=(f,n)=>(METALS.includes(f)?'atom':IONIC.includes(f)?'formula unit':'molecule')+(n===1?'':'s');
+
+/* ===== small helpers (no DOM) ===== */
+function RNG(seed){let a=(seed>>>0)||1;return function(){a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const ri=(r,a,b)=>a+Math.floor(r()*(b-a+1)),rp=(r,a)=>a[Math.floor(r()*a.length)],rr=(r,a,b)=>a+r()*(b-a);
+const eqBy=n=>EQS.find(e=>e.name===n);
+const co=(e,f)=>[...e.lhs,...e.rhs].find(x=>x[0]===f)[1];
+const p3=x=>Number(x.toPrecision(3));
+/* molar mass: the Yellow Sheet sum, rounded like Stoichiometry Quest's mm() (fewest decimal places of the atomic masses) */
+const mmDp=f=>Math.min(...Object.keys(FORMULAS[f]).map(e=>(MASSES[e].split('.')[1]||'').length));
+function mm(f){const a=FORMULAS[f];if(!a)throw Error('No formula for '+f);return Number(Object.entries(a).reduce((s,[e,n])=>s+Number(MASSES[e])*n,0).toFixed(mmDp(f)))}
+const mmText=f=>mm(f).toFixed(mmDp(f));
+const fh=f=>'<span class="fm">'+f.replace(/(\d+)/g,'<sub>$1</sub>')+'</span>';
+const subTxt=f=>f.replace(/\d/g,d=>'₀₁₂₃₄₅₆₇₈₉'[d]);
+function mmSum(f){return fh(f)+': '+Object.entries(FORMULAS[f]).map(([e,n])=>n>1?n+'('+MASSES[e]+')':MASSES[e]).join(' + ')+' = <b>'+mmText(f)+' g/mol</b>'}
+function eqHtml(e){const side=a=>a.map(([f,n])=>(n===1?'':n+' ')+fh(f)).join(' + ');return side(e.lhs)+' → '+side(e.rhs)}
+const eqTxt=e=>{const side=a=>a.map(([f,n])=>(n===1?'':n+' ')+subTxt(f)).join(' + ');return side(e.lhs)+' → '+side(e.rhs)};
+/* sig figs (Dr. Dan's rule: trailing zeros without a decimal point do not count) and display; same as game-template.html's local copies */
+const SUPS='⁰¹²³⁴⁵⁶⁷⁸⁹';
+function sfC(s){let t=String(s).trim().replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]/g,c=>c==='⁻'?'-':c==='⁺'?'+':String(SUPS.indexOf(c))).replace(/[\s,]/g,'').replace(/(?:[xX×*·]10(?:\^|\*\*)?\(?[-+−]?\d+\)?|[eE][-+−]?\d+)$/,'').replace(/^[-+−–]/,'');
+ if(!/^\d*\.?\d*$/.test(t)||!/\d/.test(t))return 0;if(t.includes('.'))return Math.max(1,t.replace('.','').replace(/^0+/,'').length);return Math.max(1,t.replace(/^0+/,'').replace(/0+$/,'').length)}
+function fmtC(x,s=3){if(!Number.isFinite(x))return '—';if(x===0)return '0';const r=Number(x.toPrecision(s)),e=Math.floor(Math.log10(Math.abs(r))),fx=r.toFixed(Math.max(0,s-1-e));
+ if(e>=5||e<=-4||e>=s||(!fx.includes('.')&&fx.endsWith('0'))){const [m,p]=r.toExponential(s-1).split('e');return m+' × 10'+String(Number(p)).replace(/[0-9-]/g,c=>c==='-'?'⁻':SUPS[c])}return fx}
+const dpOf=s=>s.includes('.')?s.split('.')[1].length:0;
+const plain=s=>!/×/.test(s);   /* number display rule: givens are regular numbers */
+const frc=(a,b)=>(typeof ddMath!=='undefined'&&ddMath.fr)?ddMath.fr(a,b):'<span class="frc"><span>'+a+'</span><span>'+b+'</span></span>';
+/* a conversion chain: start × factor × factor = end */
+const chain=(start,facs,end)=>'<span class="chain">'+start+facs.map(([t,b])=>' × '+frc(t,b)).join('')+' = '+end+'</span>';
+const KIND_LABEL={part:'Recipe Room',mol:'Mole Floor',gram:'Scale Room',yield:'Quality Control',left:'Leftover Bay'};
+
+/* ===== One order: everything about one problem (no DOM). kind: part | mol | gram | yield | left.
+   opt: {course:'1A'|'3A', guided, trap, left, v:'pct'|'full'|'back', set}. Same seed + same opt = same order. ===== */
+function setFor(kind,opt){if(opt.set)return SETS[opt.set];if(kind==='part')return opt.course==='3A'?SETS.part3A:SETS.partAll;return opt.course==='3A'?SETS.easy:SETS.all}
+function base(r,kind,opt){const e=eqBy(rp(r,setFor(kind,opt)));const[[a,ca],[b,cb]]=e.lhs;const[P,cp]=e.rhs.length>1?rp(r,e.rhs):e.rhs[0];
+ const limIsA=r()<.5;return {e,a,b,ca,cb,P,cp,lim:limIsA?a:b,ex:limIsA?b:a,cL:limIsA?ca:cb,cE:limIsA?cb:ca}}
+/* trap answers: a slip, its value and its reason. A slip that gives the same number as the right answer (a 1:1 ratio) is left out. */
+function addTrap(list,v,ans,slip,msg){if(!Number.isFinite(v)||v<=0)return;if(Math.abs(v-ans)<=Math.abs(ans)*1e-9)return;if(list.some(t=>Math.abs(t.v-v)<=Math.abs(v)*.03))return;list.push({v,slip,msg})}  /* two slips that land on the same number: keep the first (the likelier one) */
+const RATIO=(B,x,y)=>co(B.e,x)+' '+fh(x)+' : '+co(B.e,y)+' '+fh(y);
+/* the pick step: which bin runs out first */
+function pickStep(B,ctx){const{lim,ex,P}=B;let m;
+ if(ctx.unit==='g'&&ctx.amt[ex]<ctx.amt[lim])m=`You compared <b>grams, not moles</b>. ${fh(ex)} has the smaller mass, but grams of different substances can't be compared. Turn each into product first.`;
+ else if(ctx.n[ex]<ctx.n[lim])m=`You forgot the <b>${RATIO(B,lim,ex)}</b> ratio. There is less ${fh(ex)}, but the recipe needs only ${co(B.e,ex)} ${fh(ex)} for every ${co(B.e,lim)} ${fh(lim)}.`;
+ else m=`${fh(ex)} can make <b>more</b> ${fh(P)}, so it is left over (the excess reactant). The excess reactant doesn't set the yield.`;
+ const slip=/grams, not moles/.test(m)?'grams':/forgot the/.test(m)?'ratio':'excess';
+ m+=` From ${fh(lim)}: <b>${ctx.fromTxt[lim]}</b>. From ${fh(ex)}: <b>${ctx.fromTxt[ex]}</b>. The reactant that makes <b>less</b> product is limiting.`;
+ return {id:'lim',type:'pick',short:'Limiting reactant',q:`Which bin runs out first? (the <b>limiting reactant</b>)`,answer:lim,choices:[B.a,B.b],whyNot:{[ex]:m},slipNot:{[ex]:slip},
+  hints:['Assume each bin gets used up. Take each one all the way to the same product. The one that makes <b>less</b> product is limiting.',ctx.setup],
+  why:`${fh(lim)} makes less ${fh(P)} (${ctx.fromTxt[lim]} vs ${ctx.fromTxt[ex]}), so ${fh(lim)} runs out first. ${fh(ex)} is in excess.`,shown:fh(lim)}}
+function numStep(id,short,q,ans,sf,unit,traps,hints,why,extra){return Object.assign({id,type:'num',short,q,answer:ans,sf,unit,traps,hints,why,shown:(sf?fmtC(ans,sf):String(ans))+' '+unit},extra||{})}
+
+const BUILD={
+ /* 🧩 Recipe Room: whole particles. Counts are chosen so every "product from each bin" is a whole number. */
+ part(r,opt){const B=base(r,'part',opt),{e,a,b,P,cp,lim,ex,cL,cE}=B;
+  const k=ri(r,2,Math.max(2,Math.min(6,Math.floor(14/Math.max(cL,cp))))),nL=k*cL,step=cE/gcd(cE,cp);
+  let nE;const room=nL-k*cE;
+  if((opt.trap||r()<.45)&&room>step){const m=ri(r,1,Math.floor((room-1)/step));nE=k*cE+m*step}else nE=k*cE+step*ri(r,1,Math.max(1,Math.floor(4/step)));
+  if(opt.trap&&!(nE<nL))return null;
+  if(nE>16||nL>16||nE<=k*cE)return null;
+  const n={[lim]:nL,[ex]:nE},from={[lim]:nL*cp/cL,[ex]:nE*cp/cE},ans=k*cp,left=nE-k*cE,used=k*cE;
+  if(!(from[ex]>from[lim])||!Number.isInteger(from[ex]))return null;
+  const W=f=>word(f,2);
+  const fromTxt={[a]:from[a]+' '+fh(P),[b]:from[b]+' '+fh(P)};
+  const ch=x=>chain(n[x]+' '+fh(x),[[co(e,P)+' '+fh(P),co(e,x)+' '+fh(x)]],'<b>'+from[x]+' '+fh(P)+'</b>');
+  const chQ=x=>chain(n[x]+' '+fh(x),[[co(e,P)+' '+fh(P),co(e,x)+' '+fh(x)]],'?');
+  const setup='From each bin: '+chQ(a)+' and '+chQ(b)+'. Less product = limiting.';
+  const steps=[];
+  if(opt.guided)for(const x of[a,b]){const T=[];addTrap(T,n[x],from[x],'ratio',`That is just the number of ${fh(x)}. Use the ratio from the equation: ${co(e,P)} ${fh(P)} for every ${co(e,x)} ${fh(x)}.`);addTrap(T,n[x]*co(e,x)/cp,from[x],'flip','The ratio is upside down. Put the product on top so the reactant cancels.');
+   steps.push(numStep('from'+x,'If all the '+subTxt(x)+' is used',`<b>Assume ${fh(x)} is limiting.</b> If every ${fh(x)} gets used, how many ${fh(P)} ${W(P)} come off the line?`,from[x],0,subTxt(P)+' '+W(P),T,['Use the mole ratio from the equation, product on top.',chQ(x)],ch(x)))}
+  steps.push(pickStep(B,{unit:'n',amt:n,n,fromTxt,setup}));
+  {const T=[];addTrap(T,from[ex],ans,'excess',`That is what the <b>excess</b> reactant (${fh(ex)}) could make. The excess reactant doesn't set the yield: the line stops when ${fh(lim)} runs out.`);
+   addTrap(T,nL,ans,'ratio',`That is the number of ${fh(lim)}. Use the ratio: ${co(e,P)} ${fh(P)} for every ${cL} ${fh(lim)}.`);addTrap(T,nL+nE,ans,'added','Adding the two bins doesn\'t work. Each product needs parts in the recipe ratio.');
+   steps.push(numStep('prod','Product made',`How many ${fh(P)} ${W(P)} come off the line?`,ans,0,subTxt(P)+' '+W(P),T,['The limiting reactant sets how much product forms.',chQ(lim)],ch(lim)+`: the line stops when ${fh(lim)} runs out.`))}
+  if(opt.left){const T=[];addTrap(T,nE,left,'nosub','That is how many you started with. Subtract the ones the limiting reactant used up.');addTrap(T,used,left,'used',`That is how many ${fh(ex)} were <b>used</b>. Leftover = start − used.`);
+   const uc=chain(nL+' '+fh(lim),[[cE+' '+fh(ex),cL+' '+fh(lim)]],used+' '+fh(ex)+' used');
+   steps.push(numStep('left','Leftover',`How many ${fh(ex)} ${W(ex)} are left in the bin?`,left,0,subTxt(ex)+' '+W(ex),T,['Find how many the limiting reactant uses up, then start − used.',chain(nL+' '+fh(lim),[[cE+' '+fh(ex),cL+' '+fh(lim)]],'? used')],uc+'; '+nE+' − '+used+' = <b>'+left+' '+fh(ex)+' left</b>.'))}
+  return {B,amt:n,unit:'n',givenTxt:{[a]:n[a]+' '+fh(a),[b]:n[b]+' '+fh(b)},
+   prompt:`Blueprint: <b>${eqHtml(e)}</b>. Bin A holds <b>${n[a]} ${fh(a)}</b> ${W(a)}; bin B holds <b>${n[b]} ${fh(b)}</b> ${W(b)}.`,
+   steps,sol:[ch(a),ch(b),`${fh(lim)} makes less, so <b>${fh(lim)} is limiting</b> and <b>${ans} ${fh(P)}</b> come off the line.`+(opt.left?` Leftover: ${nE} − ${used} = <b>${left} ${fh(ex)}</b>.`:'')],
+   vis:{cyc:k,tok:{[lim]:nL,[ex]:nE},exact:true,crate:ans+' '+subTxt(P),left:left+' '+subTxt(ex)+' left'},video:'moleRatio',method:'stoich.limiting',answers:{lim,prod:ans,left:opt.left?left:null}}},
+
+ /* 🧪 Mole Floor: moles (3 sig figs) */
+ mol(r,opt){const B=base(r,'mol',opt),{e,a,b,P,cp,lim,ex,cL,cE}=B;
+  const nL=p3(rr(r,.150,2.40)),f=opt.trap&&cE<cL?rr(r,1.15,Math.min(1.9,cL/cE*.9)):rr(r,1.2,1.9),nE=p3(nL*cE/cL*f);
+  if(opt.trap&&!(nE<nL))return null;
+  const n={[lim]:nL,[ex]:nE},from={[a]:n[a]*cp/B.ca,[b]:n[b]*cp/B.cb};
+  if(!(from[ex]>from[lim]*1.08))return null;if(![nL,nE].every(x=>plain(fmtC(x))))return null;
+  const ans=from[lim],fromTxt={[a]:fmtC(from[a])+' mol '+fh(P),[b]:fmtC(from[b])+' mol '+fh(P)};
+  const ch=x=>chain(fmtC(n[x])+' mol '+fh(x),[[co(e,P)+' mol '+fh(P),co(e,x)+' mol '+fh(x)]],'<b>'+fmtC(from[x])+' mol '+fh(P)+'</b>');
+  const chQ=x=>chain(fmtC(n[x])+' mol '+fh(x),[[co(e,P)+' mol '+fh(P),co(e,x)+' mol '+fh(x)]],'?');
+  const setup='From each bin: '+chQ(a)+' and '+chQ(b)+'. Less product = limiting.';
+  const steps=[];
+  if(opt.guided)for(const x of[a,b]){const T=[];addTrap(T,n[x],from[x],'ratio',`Use the mole ratio: ${co(e,P)} mol ${fh(P)} for every ${co(e,x)} mol ${fh(x)}.`);addTrap(T,n[x]*co(e,x)/cp,from[x],'flip','The ratio is upside down: product on top, so mol '+fh(x)+' cancels.');
+   steps.push(numStep('from'+x,'If all the '+subTxt(x)+' is used',`<b>Assume ${fh(x)} is limiting.</b> How many moles of ${fh(P)} could it make?`,from[x],3,'mol '+subTxt(P),T,['Multiply by the mole ratio, product on top.',chQ(x)],ch(x)))}
+  steps.push(pickStep(B,{unit:'mol',amt:n,n,fromTxt,setup}));
+  {const T=[];addTrap(T,from[ex],ans,'excess',`That is what the <b>excess</b> reactant could make. The excess reactant doesn't set the yield.`);addTrap(T,nL,ans,'ratio',`You forgot the ${RATIO(B,P,lim)} ratio.`);addTrap(T,nL*cL/cp,ans,'flip','The mole ratio is upside down: put mol product on top.');addTrap(T,ans*mm(P),ans,'grams','That is in grams. This order asks for <b>moles</b>.');
+   steps.push(numStep('prod','Moles of product',`How many moles of ${fh(P)} can the line make (the theoretical yield)?`,ans,3,'mol '+subTxt(P),T,['The limiting reactant sets the yield.',chQ(lim)],ch(lim)))}
+  let left=null;
+  if(opt.left){const used=nL*cE/cL,dp=Math.min(dpOf(fmtC(nE)),dpOf(fmtC(used)));left=Number((nE-used).toFixed(dp));const sf=sfC(left.toFixed(dp));
+   if(!(left>0)||sf<2||!plain(fmtC(used)))return null;const T=[];addTrap(T,used,left,'used',`That is the ${fh(ex)} <b>used</b>. Leftover = start − used.`);addTrap(T,nE+used,left,'added','Leftover = start − used: subtract.');addTrap(T,left*mm(ex),left,'grams','That is in grams. This order asks for moles.');
+   const uc=chain(fmtC(nL)+' mol '+fh(lim),[[cE+' mol '+fh(ex),cL+' mol '+fh(lim)]],fmtC(used)+' mol '+fh(ex)+' used');
+   steps.push(numStep('left','Leftover',`How many moles of the excess reactant, ${fh(ex)}, are left over?`,left,sf,'mol '+subTxt(ex),T,['Find the moles the limiting reactant uses up, then start − used.',chain(fmtC(nL)+' mol '+fh(lim),[[cE+' mol '+fh(ex),cL+' mol '+fh(lim)]],'? used')],uc+'; '+fmtC(nE)+' − '+fmtC(used)+' = <b>'+left.toFixed(dp)+' mol '+fh(ex)+' left</b> (subtracting: keep the fewest decimal places).'))}
+  const kv=Math.max(2,Math.min(5,Math.floor(12/Math.max(cL,cE,cp)))),exT=Math.min(18,Math.max(kv*cE+1,Math.round(kv*cE*nE/(nL*cE/cL))));
+  return {B,amt:n,unit:'mol',givenTxt:{[a]:fmtC(n[a])+' mol '+fh(a),[b]:fmtC(n[b])+' mol '+fh(b)},
+   prompt:`Blueprint: <b>${eqHtml(e)}</b>. Bin A holds <b>${fmtC(n[a])} mol ${fh(a)}</b>; bin B holds <b>${fmtC(n[b])} mol ${fh(b)}</b>.`,
+   steps,sol:[ch(a),ch(b),`${fh(lim)} makes less, so <b>${fh(lim)} is limiting</b>: theoretical yield <b>${fmtC(ans)} mol ${fh(P)}</b>.`],
+   vis:{cyc:kv,tok:{[lim]:kv*cL,[ex]:exT},crate:fmtC(ans)+' mol '+subTxt(P),left:left!=null?left+' mol left':'excess left'},video:'limiting',method:'stoich.limiting',answers:{lim,prod:ans,left}}},
+
+ /* ⚖️ Scale Room (gram), 🔍 Quality Control (yield) and Leftover Bay (left) all start from two masses */
+ gram(r,opt){return gramLike(r,opt,'gram')},
+ left(r,opt){return gramLike(r,Object.assign({},opt,{left:true}),'left')},
+ yield(r,opt){const v=opt.v||'full';
+  if(v==='pct'){const e=eqBy(rp(r,setFor('yield',opt))),[P]=e.rhs.length>1?rp(r,e.rhs):e.rhs[0];const th=p3(rr(r,4,95)),act=p3(th*rr(r,.58,.96));if(!plain(fmtC(th))||!plain(fmtC(act))||act>=th)return null;
+   const ans=act/th*100,T=[];addTrap(T,th/act*100,ans,'flip','Upside down: % yield = <b>actual ÷ theoretical</b> × 100%. It can\'t be over 100%.');addTrap(T,act/th,ans,'x100','Multiply by 100% to turn the fraction into a percent.');addTrap(T,(th-act)/th*100,ans,'lost','That is the percent <b>lost</b>. % yield is the percent you got.');
+   const B={e,a:e.lhs[0][0],b:e.lhs[1][0],P,lim:null,ex:null};
+   return {B,amt:{},unit:'pct',givenTxt:{},prompt:`Blueprint: <b>${eqHtml(e)}</b>. The line <i>should</i> make <b>${fmtC(th)} g ${fh(P)}</b> (theoretical yield). The real run filled the crate with <b>${fmtC(act)} g</b>.`,
+    steps:[numStep('pct','% yield','What is the percent yield?',ans,3,'%',T,['% yield = actual yield ÷ theoretical yield × 100%.',frc(fmtC(act)+' g',fmtC(th)+' g')+' × 100% = ?'],frc(fmtC(act)+' g',fmtC(th)+' g')+' × 100% = <b>'+fmtC(ans)+'%</b>')],
+    sol:[frc(fmtC(act)+' g actual',fmtC(th)+' g theoretical')+' × 100% = <b>'+fmtC(ans)+'%</b>'],vis:{cyc:4,tok:null,yieldOnly:true,crate:fmtC(act)+' g',pct:ans,th:fmtC(th)+' g'},video:'yield',method:'stoich.yield',answers:{pct:ans}}}
+  if(v==='back'){const B=base(r,'yield',opt),{e,P,cp,lim,ex,cL}=B;const g=p3(rr(r,2,60));if(!plain(fmtC(g)))return null;const nL=g/mm(lim),th=nL*cp/cL*mm(P),pct=p3(rr(r,60,95)),act=th*pct/100;
+   if(!plain(fmtC(th))||!plain(fmtC(act))||!plain(fmtC(pct)))return null;
+   const ch=chain(fmtC(g)+' g '+fh(lim),[['1 mol '+fh(lim),mmText(lim)+' g '+fh(lim)],[cp+' mol '+fh(P),cL+' mol '+fh(lim)],[mmText(P)+' g '+fh(P),'1 mol '+fh(P)]],'<b>'+fmtC(th)+' g '+fh(P)+'</b>');
+   const chQ=chain(fmtC(g)+' g '+fh(lim),[['1 mol '+fh(lim),mmText(lim)+' g '+fh(lim)],[cp+' mol '+fh(P),cL+' mol '+fh(lim)],[mmText(P)+' g '+fh(P),'1 mol '+fh(P)]],'?');
+   const T1=[];gramTraps(T1,B,nL,th);
+   const T2=[];addTrap(T2,th,act,'theory','That is the theoretical yield. The real run only makes '+fmtC(pct)+'% of it.');addTrap(T2,th/(pct/100),act,'divide','You divided by the percent. The real run makes <b>less</b> than the theoretical yield: actual = theoretical × % ÷ 100.');addTrap(T2,th*pct,act,'x100','Turn the percent into a decimal first ('+fmtC(pct)+'% = '+String(pct/100)+').');
+   return {B,amt:{[lim]:g},unit:'g',givenTxt:{[lim]:fmtC(g)+' g '+fh(lim),[ex]:'plenty of '+fh(ex)},
+    prompt:`Blueprint: <b>${eqHtml(e)}</b>. Bin ${lim===B.a?'A':'B'} holds <b>${fmtC(g)} g ${fh(lim)}</b>; the other bin has plenty of ${fh(ex)} (excess). This line runs at <b>${fmtC(pct)}% yield</b>.`,
+    steps:[numStep('theory','Theoretical yield',`What is the theoretical yield of ${fh(P)}?`,th,3,'g '+subTxt(P),T1,['grams → moles → moles of product → grams of product.',chQ],ch),
+     numStep('actual','Actual yield',`At ${fmtC(pct)}% yield, how many grams of ${fh(P)} really fill the crate?`,act,3,'g '+subTxt(P),T2,['actual = theoretical × % yield ÷ 100.',fmtC(th)+' g × '+frc(fmtC(pct),'100')+' = ?'],fmtC(th)+' g × '+frc(fmtC(pct),'100')+' = <b>'+fmtC(act)+' g '+fh(P)+'</b>')],
+    sol:[ch,fmtC(th)+' g × '+frc(fmtC(pct),'100')+' = <b>'+fmtC(act)+' g '+fh(P)+'</b> (actual yield).'],vis:{cyc:4,tok:{[lim]:4*cL,[ex]:Math.min(18,4*B.cE+3)},crate:fmtC(act)+' g',pct,th:fmtC(th)+' g',left:'excess left'},video:'yield',method:'stoich.yield',answers:{theory:th,actual:act}}}
+  /* full: two masses → limiting → theoretical → % yield from a short "real" run */
+  const o=gramLike(r,Object.assign({},opt),'gram');if(!o)return null;const th=o.answers.prod,act=p3(th*rr(r,.6,.95));if(!plain(fmtC(act)))return null;const ans=act/th*100,P=o.B.P;
+  const T=[];addTrap(T,th/act*100,ans,'flip','Upside down: % yield = actual ÷ theoretical × 100%.');addTrap(T,act/o.fromEx*100,ans,'excess','You used what the <b>excess</b> reactant could make. The theoretical yield comes from the limiting reactant.');addTrap(T,act/th,ans,'x100','Multiply by 100% for a percent.');
+  o.steps.push(numStep('pct','% yield',`The real run filled the crate with <b>${fmtC(act)} g ${fh(P)}</b>. What is the percent yield?`,ans,3,'%',T,['% yield = actual ÷ theoretical × 100%. Use YOUR theoretical yield from the limiting reactant.',frc(fmtC(act)+' g','theoretical g')+' × 100% = ?'],frc(fmtC(act)+' g',fmtC(th)+' g')+' × 100% = <b>'+fmtC(ans)+'%</b>'));
+  o.sol.push(frc(fmtC(act)+' g actual',fmtC(th)+' g theoretical')+' × 100% = <b>'+fmtC(ans)+'%</b>');o.vis.pct=ans;o.vis.th=o.vis.crate;o.vis.crate=fmtC(act)+' g';o.video='yield';o.method='stoich.yield';o.answers.pct=ans;return o}};
+function gcd(a,b){return b?gcd(b,a%b):a}
+function gramTraps(T,B,nL,ans){const{P,cp,lim,cL}=B;
+ addTrap(T,ans/mm(P),ans,'moles','That is in <b>moles</b>. Finish the chain: multiply by the molar mass of '+fh(P)+' to get grams.');
+ addTrap(T,nL*mm(P),ans,'ratio',`You forgot the <b>${RATIO(B,P,lim)}</b> mole ratio.`);
+ addTrap(T,nL*cL/cp*mm(P),ans,'flip','The mole ratio is upside down: mol '+fh(P)+' goes on top.');
+ addTrap(T,nL*mm(lim),ans,'massin','That is the mass of '+fh(lim)+' itself. Grams of a reactant don\'t turn into the same grams of product: go through moles.');
+ addTrap(T,nL*cp/cL*mm(lim),ans,'wrongmm','Wrong molar mass at the end: use the molar mass of the <b>product</b>, '+fh(P)+'.')}
+function gramLike(r,opt,kind){const B=base(r,kind==='left'?'gram':kind,opt),{e,a,b,P,cp,lim,ex,cL,cE}=B;
+ const nL0=rr(r,.05,1.0),f=rr(r,1.25,1.95);
+ const gL=p3(nL0*mm(lim)),gE=p3(nL0*cE/cL*f*mm(ex));
+ if(gL<.5||gE<.5||gL>250||gE>250||!plain(fmtC(gL))||!plain(fmtC(gE)))return null;
+ if(opt.trap&&!(gL>gE))return null;
+ const g={[lim]:gL,[ex]:gE},n={[a]:g[a]/mm(a),[b]:g[b]/mm(b)},from={[a]:n[a]*cp/B.ca*mm(P),[b]:n[b]*cp/B.cb*mm(P)};
+ if(!(from[ex]>from[lim]*1.08))return null;
+ const ans=from[lim],nL=n[lim];if(!plain(fmtC(ans)))return null;
+ const fac=x=>[['1 mol '+fh(x),mmText(x)+' g '+fh(x)],[co(e,P)+' mol '+fh(P),co(e,x)+' mol '+fh(x)],[mmText(P)+' g '+fh(P),'1 mol '+fh(P)]];
+ const ch=x=>chain(fmtC(g[x])+' g '+fh(x),fac(x),'<b>'+fmtC(from[x])+' g '+fh(P)+'</b>'),chQ=x=>chain(fmtC(g[x])+' g '+fh(x),fac(x),'?');
+ const fromTxt={[a]:fmtC(from[a])+' g '+fh(P),[b]:fmtC(from[b])+' g '+fh(P)};
+ const setup='Assume each is limiting: '+chQ(a)+' and '+chQ(b)+'. Less product = limiting. Molar masses: '+[a,b,P].map(x=>mmSum(x)).join('; ')+'.';
+ const steps=[];
+ if(opt.guided&&kind!=='left')for(const x of[a,b]){const T=[];gramTraps(T,{P,cp,lim:x,cL:co(e,x),e},n[x],from[x]);
+  steps.push(numStep('from'+x,'If all the '+subTxt(x)+' is used',`<b>Assume ${fh(x)} is limiting.</b> How many grams of ${fh(P)} could ${fmtC(g[x])} g ${fh(x)} make?`,from[x],3,'g '+subTxt(P),T,['grams → moles → moles of product → grams of product. Molar masses: '+mmSum(x)+'; '+mmSum(P)+'.',chQ(x)],ch(x)))}
+ steps.push(pickStep(B,{unit:'g',amt:g,n,fromTxt,setup}));
+ const out={B,amt:g,unit:'g',givenTxt:{[a]:fmtC(g[a])+' g '+fh(a),[b]:fmtC(g[b])+' g '+fh(b)},fromEx:from[ex],
+  prompt:`Blueprint: <b>${eqHtml(e)}</b>. Bin A holds <b>${fmtC(g[a])} g ${fh(a)}</b>; bin B holds <b>${fmtC(g[b])} g ${fh(b)}</b>.`,
+  steps,sol:[ch(a),ch(b),`${fh(lim)} makes less, so <b>${fh(lim)} is limiting</b>: theoretical yield <b>${fmtC(ans)} g ${fh(P)}</b>.`],
+  vis:null,video:'limiting',method:'stoich.limiting',answers:{lim,prod:ans}};
+ if(kind!=='left'){const T=[];addTrap(T,from[ex],ans,'excess',`That is what the <b>excess</b> reactant (${fh(ex)}) could make. The excess reactant doesn't set the yield: use the <b>smaller</b> amount.`);gramTraps(T,B,nL,ans);
+  steps.push(numStep('prod','Theoretical yield',`What is the theoretical yield of ${fh(P)} (the most the line can make)?`,ans,3,'g '+subTxt(P),T,['Take the limiting reactant all the way to grams of product.',chQ(lim)],ch(lim)))}
+ else{const used=nL*cE/cL*mm(ex),uS=fmtC(used),dp=Math.min(dpOf(fmtC(gE)),dpOf(uS));if(!plain(uS))return null;const left=Number((gE-used).toFixed(dp)),sf=sfC(left.toFixed(dp));
+  if(!(left>0)||sf<2||left<gE*.08)return null;
+  const uf=[['1 mol '+fh(lim),mmText(lim)+' g '+fh(lim)],[cE+' mol '+fh(ex),cL+' mol '+fh(lim)],[mmText(ex)+' g '+fh(ex),'1 mol '+fh(ex)]];
+  const uc=chain(fmtC(gL)+' g '+fh(lim),uf,uS+' g '+fh(ex)+' used');
+  if(opt.guided){const T=[];addTrap(T,used/mm(ex),used,'moles','That is moles. Multiply by the molar mass of '+fh(ex)+'.');addTrap(T,nL*mm(ex),used,'ratio',`You forgot the ${RATIO(B,ex,lim)} ratio.`);addTrap(T,gL,used,'massin','That is the mass of the limiting reactant. Go through moles to '+fh(ex)+'.');
+   steps.push(numStep('used','Excess used up',`How many grams of ${fh(ex)} does the limiting reactant use up?`,used,3,'g '+subTxt(ex),T,['Chain from the limiting reactant to grams of the excess reactant.',chain(fmtC(gL)+' g '+fh(lim),uf,'?')],uc))}
+  const T=[];addTrap(T,used,left,'used',`That is how much ${fh(ex)} was <b>used up</b>. Leftover = start − used.`);addTrap(T,gE+used,left,'added','Leftover = start − used: subtract, don\'t add.');addTrap(T,left/mm(ex),left,'moles','That is in moles. The question asks for grams.');addTrap(T,from[ex]-from[lim],left,'prodleft','That compares product amounts. Leftover is the excess <b>reactant</b>: start − used, in grams of '+fh(ex)+'.');
+  steps.push(numStep('left','Leftover',`How many grams of the excess reactant, ${fh(ex)}, are left in its bin?`,left,sf,'g '+subTxt(ex),T,['Leftover = grams at the start − grams the limiting reactant uses up.',uc.replace(uS+' g '+fh(ex)+' used','? used')+', then '+fmtC(gE)+' g − used'],uc+'; '+fmtC(gE)+' − '+uS+' = <b>'+left.toFixed(dp)+' g '+fh(ex)+' left</b> (subtracting: keep the fewest decimal places).',{dp}));
+  out.sol.push('Leftover: '+uc+'; '+fmtC(gE)+' g − '+uS+' g = <b>'+left.toFixed(dp)+' g '+fh(ex)+'</b>.');out.answers.left=left;out.video='limiting'}
+ const kv=Math.max(2,Math.min(5,Math.floor(12/Math.max(cL,cE,cp)))),ratio=n[ex]/(nL*cE/cL);
+ out.vis={cyc:kv,tok:{[lim]:kv*cL,[ex]:Math.min(18,Math.max(kv*cE+1,Math.round(kv*cE*ratio)))},crate:fmtC(ans)+' g',left:out.answers.left!=null?out.answers.left+' g left':'excess left'};
+ return out}
+
+/* build an order; a retry uses the next seed, so the same seed always gives the same order */
+function trapsOk(o){for(const s of o.steps){if(s.type!=='num')continue;if(!(Number.isFinite(s.answer)&&s.answer>0))return false;for(const t of s.traps)if(Math.abs(t.v-s.answer)<Math.abs(s.answer)*.03)return false;
+  if(s.sf&&sfC(fmtC(s.answer,s.sf))!==s.sf)return false}return true}
+function makeOrder(kind,opt,seed){opt=opt||{};if(seed==null)seed=Math.floor(Math.random()*2147483647);
+ for(let t=0;t<400;t++){const r=RNG(seed+t*7919);let o=null;try{o=BUILD[kind](r,opt)}catch(e){if(t>390)throw e}
+  if(o&&trapsOk(o)){o.kind=kind;o.opt=opt;o.seed=seed;o.label=KIND_LABEL[kind];return o}}
+ throw Error('makeOrder failed: '+kind)}
+/* which wrong number did the student type? (traps are ≥ 3% from the answer, so 1.5% is safe) */
+function trapFor(step,v){for(const t of step.traps||[])if(Math.abs(v-t.v)<=Math.abs(t.v)*.015)return t;return null}
+/*CORE-END*/
+
+/* ============================== GAME SETTINGS ============================== */
+const GAME_ID='limitingfactory',GAME_NAME='Limiting Reagent Factory',GAME_ICON='🏭',GAME_KEY='itsdrdan-limitingfactory';
+const COURSES=['1A','3A'];
+const PLAYLIST='PLEaxsqCAZKoDelGLsI2fXQ6mD3t3MRmYB';   /* CHEM 3A · Chapter 11: Stoichiometry */
+const VIDEO_FOR={moleRatio:['fFGZdJ6F-e4',0,'What is Stoichiometry? Mole to Mole Ratios Explained'],mass:['x4VcJBZFGAY',0,'Introduction to Stoichiometry: Mole to Mole and Mass to Mass'],
+ limiting:['7FP2lehyuRU',0,'Introduction to Limiting Reactants'],yield:['EcT5aqQzaYA',0,'How to Calculate Theoretical and Percent Yield']};
+const MODES=[
+ {id:'train',title:'Factory Training',short:'6 lessons: watch one, then try',icon:'🎓',mb:'#e7f6e9',ma:'#7caf86',group:'Learn'},
+ {id:'floor',title:'Factory Floor',short:'12 levels: particles → grams → % yield',icon:'🏭',mb:'#fff1d6',ma:'#d9a441',group:'Practice'},
+ {id:'daily',title:'Daily Shift',short:'📅 5 new orders every day',icon:'📅',mb:'#eef0fb',ma:'#8a93c9',group:'Practice'},
+ {id:'rush',title:'Shift Rush',short:'Beat the clock. 3 strikes.',icon:'⏱️',mb:'#fde8ec',ma:'#d97a8f',group:'Test yourself'},
+ {id:'check',title:'Skill Check',short:'10 orders like the test; 🔁 misses come back',icon:'📝',mb:'#e9f4fb',ma:'#5f9bc4',group:'Test yourself'}];
+const GROUPS=['Learn','Practice','Test yourself'];
+/* Factory Training: a worked example (watch it run), then 2 guided orders that ask "product from each reactant" first */
+const TRAIN=[
+ {id:'t1',t:'Read the blueprint',z:'🧩',kind:'part',opt:{guided:true},n:2,video:'moleRatio',coach:'The blueprint is the balanced equation. Every stamp of the press uses the parts in that ratio. To find the bin that runs out first, <b>pretend each bin gets used up</b> and count the product it could make. The bin that makes <b>less</b> is the limiting reactant.'},
+ {id:'t2',t:'Leftover parts',z:'🧩',kind:'part',opt:{guided:true,left:true},n:2,video:'limiting',coach:'The excess reactant has parts left over. Find how many the limiting reactant <b>uses up</b>, then <b>start − used = left over</b>.'},
+ {id:'t3',t:'Moles on the line',z:'🧪',kind:'mol',opt:{guided:true},n:2,video:'moleRatio',coach:'Moles work just like particles: the coefficients are a <b>mole ratio</b>. Take each reactant to moles of product. Less product = limiting.'},
+ {id:'t4',t:'Grams: never compare grams',z:'⚖️',kind:'gram',opt:{guided:true},n:2,video:'limiting',coach:'A bigger mass does <b>not</b> mean more product. Go <b>grams → moles → moles of product → grams of product</b> for each reactant. The smaller answer is the theoretical yield.'},
+ {id:'t5',t:'Quality Control: % yield',z:'🔍',kind:'yield',opt:{v:'full',guided:true},n:2,video:'yield',coach:'Real runs come up short. <b>% yield = actual ÷ theoretical × 100%</b>, and the theoretical yield comes from the <b>limiting</b> reactant.'},
+ {id:'t6',t:'Leftover grams',z:'📦',kind:'left',opt:{guided:true},n:2,video:'limiting',coach:'Chain from the limiting reactant to grams of the excess reactant <b>used up</b>. Then <b>start − used = left over</b> (keep the fewest decimal places when you subtract).'}];
+const FLOOR=[
+ {id:'f1',t:'Recipe Room 1',z:'🧩',kind:'part',opt:{},n:4,video:'moleRatio'},
+ {id:'f2',t:'Recipe Room 2: the smaller bin isn’t always limiting',z:'🧩',kind:'part',opt:{trap:true},n:4,video:'limiting'},
+ {id:'f3',t:'Recipe Room 3: leftovers',z:'🧩',kind:'part',opt:{left:true},n:4,video:'limiting'},
+ {id:'f4',t:'Mole Floor 1',z:'🧪',kind:'mol',opt:{},n:4,video:'limiting'},
+ {id:'f5',t:'Mole Floor 2: leftovers',z:'🧪',kind:'mol',opt:{left:true},n:4,video:'limiting'},
+ {id:'f6',t:'Scale Room 1',z:'⚖️',kind:'gram',opt:{},n:4,video:'mass'},
+ {id:'f7',t:'Scale Room 2: the heavier bin can still run out',z:'⚖️',kind:'gram',opt:{trap:true},n:4,video:'limiting'},
+ {id:'f8',t:'Quality Control 1: % yield',z:'🔍',kind:'yield',opt:{v:'pct'},n:4,video:'yield'},
+ {id:'f9',t:'Quality Control 2: the full run',z:'🔍',kind:'yield',opt:{v:'full'},n:4,video:'yield'},
+ {id:'f10',t:'Quality Control 3: work backward',z:'🔍',kind:'yield',opt:{v:'back'},n:4,video:'yield'},
+ {id:'f11',t:'Leftover Bay',z:'📦',kind:'left',opt:{},n:4,video:'limiting'},
+ {id:'f12',t:'Big Order (boss)',z:'👑',kind:'mix',opt:{},n:6,video:'limiting'}];
+const MIX=[['part',{}],['part',{left:true}],['mol',{}],['mol',{left:true}],['gram',{}],['gram',{trap:true}],['yield',{v:'full'}],['yield',{v:'back'}],['yield',{v:'pct'}],['left',{}]];
+const CHECK_SET=[['part',{trap:true}],['part',{left:true}],['mol',{}],['mol',{left:true}],['gram',{}],['gram',{trap:true}],['yield',{v:'full'}],['yield',{v:'back'}],['yield',{v:'pct'}],['left',{}]];
+const DAILY_SET=[['part',{trap:true}],['mol',{left:true}],['gram',{}],['yield',{v:'full'}],['left',{}]];
+const UPG={belt:{t:'🏎️ Faster belt',d:'The line runs faster.',cost:[20,40,70]},bin:{t:'🪣 Bigger bins',d:'Bigger, shinier bins (looks only).',cost:[15,35,60]},ot:{t:'⏰ Overtime',d:'+10 s in Shift Rush per level.',cost:[25,50,80]},paint:{t:'🎨 Paint job',d:'A new color for the press.',cost:[10,10,10,10]}};
+const PAINT=['#f2a65a','#5fb3e6','#7cc47a','#c58be0','#e46a6a'];
+const TOUR_STEPS=[['#coursePick','Pick your class first.'],
+ ['#modes','Go in order: Factory Training, then Factory Floor (and a 📅 Daily Shift), then Shift Rush and the Skill Check.'],
+ ['#lvRow','Levels. Particles first, then moles, grams, % yield and leftovers. Stars show how clean your run was.'],
+ ['#fxWrap','The factory. Two bins feed the press; it stamps out product by the blueprint. Tap a bin to pick it.'],
+ ['#bp','The blueprint is the balanced equation: the recipe for every stamp.'],
+ ['#ticket','Your order. Answer one step at a time. Wrong answers tell you what went wrong.'],
+ ['#btnRow','Check your answer, 💡 Hint (free) or 👀 Show answer (no gears). The calculator is here too. After the last step, ▶ Run the line.'],
+ ['#upgBtn','Spend ⚙ gears on a faster belt, bigger bins and paint.'],['#journey','Your XP, level and badges.']];
+
+/* ================================ ENGINE ================================ */
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches,params=new URLSearchParams(location.search);
+const shuf=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]),pick=a=>a[Math.floor(Math.random()*a.length)];
+const CP=window.ChemParse||null,parseNum=t=>CP?CP.parseValue(t):Number(String(t).replace(/[eE]/,'e')),sfCount=s=>CP?CP.sfCount(s):sfC(s);
+const txtOf=h=>String(h).replace(/<sub>(\d+)<\/sub>/g,(m,d)=>subTxt(d)).replace(/<[^>]+>/g,'');
+let ui={};try{ui=JSON.parse(localStorage.getItem(GAME_KEY+'-ui')||'{}')}catch(e){}ui.lv=ui.lv||{};
+const saveUI=()=>{try{localStorage.setItem(GAME_KEY+'-ui',JSON.stringify(ui))}catch(e){}};
+const pBlank=()=>({gears:0,upg:{belt:0,bin:0,ot:0,paint:0},paints:[0],stars:{},missed:[],daily:{last:'',streak:0},rushBest:0,checkBest:null});
+let P=pBlank();try{P=Object.assign(pBlank(),JSON.parse(localStorage.getItem(GAME_KEY+'-prog')||'{}'))}catch(e){}
+const saveP=()=>{try{localStorage.setItem(GAME_KEY+'-prog',JSON.stringify(P))}catch(e){}};
+const S={mode:MODES.some(m=>m.id===ui.mode)?ui.mode:'train',course:COURSES.includes(ui.course)?ui.course:COURSES[0],lv:0,def:null,oi:0,o:null,si:0,sel:null,phase:'',streak:0,results:[],levelMiss:0};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const hashStr=s=>{let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0};
+
+/* ---------- sound (made only after a tap; ?mute=1 keeps it silent) ---------- */
+let AC=null;if(ui.snd===undefined)ui.snd=true;
+function snd(k){if(!ui.snd)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime,tone=(f,d,s,type)=>{const o=AC.createOscillator(),g=AC.createGain();o.type=type||'sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t+s);g.gain.exponentialRampToValueAtTime(.12,t+s+.01);g.gain.exponentialRampToValueAtTime(.0001,t+s+d);o.connect(g);g.connect(AC.destination);o.start(t+s);o.stop(t+s+d+.02)};
+ if(k==='ok'){tone(660,.12,0);tone(880,.16,.08)}else if(k==='bad'){tone(180,.22,0,'square')}else if(k==='clunk'){tone(110,.09,0,'triangle')}else if(k==='ding'){tone(988,.25,0);tone(1319,.3,.1)}else if(k==='win'){[523,659,784,1047].forEach((f,i)=>tone(f,.25,i*.09))}}catch(e){}}
+
+/* ---------- the factory canvas ---------- */
+const ATOM_COL={H:'#ffffff',O:'#e8554e',N:'#4a7fe0',C:'#4d4d4d',Cl:'#4cc25a',Na:'#a66be0',Mg:'#6fc24a',Ca:'#58b89a',Fe:'#d9822b',Zn:'#8fa0b8',Al:'#b9c0c8',S:'#f2cf3c',Ag:'#c3c8d0'};
+const OFFS={1:[[0,0]],2:[[-.55,0],[.55,0]],3:[[0,-.15],[-.8,.45],[.8,.45]],4:[[0,.05],[-.85,.5],[.85,.5],[0,-.9]],5:[[0,0],[-.9,0],[.9,0],[0,-.9],[0,.9]]};
+const FX={o:null,run:null,raf:0,end:false,sel:null,
+ init(){this.cv=$('fx');this.cx=this.cv.getContext('2d');this.size();addEventListener('resize',()=>{clearTimeout(this.rt);this.rt=setTimeout(()=>this.size(),90)});
+  this.cv.addEventListener('click',e=>this.tap(e))},
+ size(){const w=Math.max(260,this.cv.parentElement.clientWidth||320),h=Math.round(Math.max(210,Math.min(330,w*.6))),d=Math.min(2,window.devicePixelRatio||1);
+  this.cv.width=Math.round(w*d);this.cv.height=Math.round(h*d);this.cv.style.height=h+'px';this.cx.setTransform(d,0,0,d,0,0);this.w=w;this.h=h;this.draw()},
+ setOrder(o){cancelAnimationFrame(this.raf);this.o=o;this.end=false;this.run=null;this.sel=null;this.draw()},
+ lay(){const w=this.w,h=this.h;return{A:{x:w*.025,y:h*.05,w:w*.33,h:h*.42},B:{x:w*.025,y:h*.53,w:w*.33,h:h*.42},P:{x:w*.43,y:h*.12,w:w*.15,h:h*.5},belt:{x:w*.58,y:h*.66,w:w*.27,h:h*.065},C:{x:w*.845,y:h*.42,w:w*.135,h:h*.48}}},
+ vis(){const o=this.o;if(!o)return null;const{a,b}=o.B,e=o.B.e,ca=co(e,a),cb=co(e,b),cp=o.B.P?co(e,o.B.P):1,v=o.vis||{};
+  const tok=v.tok||{[a]:4*ca,[b]:4*cb+Math.max(1,cb)};return{a,b,ca,cb,cp,P:o.B.P||e.rhs[0][0],nA:tok[a],nB:tok[b],cyc:v.cyc||4,exact:!!v.exact,lim:o.B.lim,ex:o.B.ex,v}},
+ tap(e){if(this.run){this.run.t0-=99999;return}if(S.phase!=='step')return;const st=S.o&&S.o.steps[S.si];if(!st||st.type!=='pick')return;
+  const r=this.cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,L=this.lay(),V=this.vis();
+  for(const[k,f]of[['A',V.a],['B',V.b]]){const q=L[k];if(x>=q.x&&x<=q.x+q.w&&y>=q.y&&y<=q.y+q.h){choosePick(f);return}}},
+ play(done){const V=this.vis();if(!V){done&&done();return}const sp=[1,1.6,2.4,3.4][P.upg.belt||0]*(S.mode==='rush'?2:1),D=1150/sp;
+  const tot=V.cyc*D+450;let drops=new Set();if(V.v.pct!=null){const n=Math.max(1,Math.round(V.cyc*V.cp*(1-V.v.pct/100)));for(let i=0;i<n&&i<V.cyc;i++)drops.add(V.cyc-1-i*2>=0?V.cyc-1-i*2:i)}
+  this.end=false;this.run={t0:performance.now(),D,tot,drops,lastC:-1,done};
+  if(RM){this.run.t0-=tot+1}
+  const step=now=>{const R=this.run;if(!R)return;const t=now-R.t0;const c=Math.floor(t/D);if(c!==R.lastC&&c<V.cyc){R.lastC=c;setTimeout(()=>snd('clunk'),D*.4)}
+   if(t>=R.tot){this.run=null;this.end=true;this.draw();R.done&&R.done();return}this.draw(t);this.raf=requestAnimationFrame(step)};
+  this.raf=requestAnimationFrame(step)},
+ /* drawing */
+ mol(f,x,y,R,al){const c=this.cx,A=FORMULAS[f];if(!A)return;c.globalAlpha=al==null?1:al;const ents=Object.entries(A),tot=ents.reduce((s,[,n])=>s+n,0);
+  if(tot>5){const col=ATOM_COL[ents.find(([e])=>e!=='H'&&e!=='O')?.[0]||ents[0][0]]||'#999';c.fillStyle=col;c.strokeStyle='#0005';c.lineWidth=1;rr2(c,x-R*1.15,y-R*.72,R*2.3,R*1.44,R*.4);c.fill();c.stroke();
+   c.fillStyle=lum(col)>150?'#1d2733':'#fff';c.font=`800 ${Math.max(8,R*.72)}px Inter,system-ui,sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText(subTxt(f),x,y+1);c.globalAlpha=1;return}
+  let cen=ents.find(([e,n])=>n===1&&e!=='H')||ents[0];const list=[cen[0]];ents.forEach(([e,n])=>{for(let i=0;i<(e===cen[0]?n-1:n);i++)list.push(e)});
+  const off=OFFS[list.length]||OFFS[1],k=list.length===1?.0:R*.62;
+  list.map((e,i)=>[e,off[i]]).sort((p,q)=>(p[0]==='H')-(q[0]==='H')).reverse().forEach(([e,[dx,dy]])=>{const r=list.length===1?R*.8:e==='H'?R*.4:R*.56;
+   c.beginPath();c.arc(x+dx*k,y+dy*k,r,0,7);c.fillStyle=ATOM_COL[e]||'#aaa';c.fill();c.lineWidth=1;c.strokeStyle='#0006';c.stroke()});c.globalAlpha=1},
+ slots(q,n){const top=24,iw=q.w-12,ih=q.h-top-8;if(!n)return[];const cols=Math.max(1,Math.ceil(Math.sqrt(n*iw/ih))),rows=Math.ceil(n/cols),cell=Math.min(iw/cols,ih/rows),R=Math.min(cell*.4,16);
+  const out=[];for(let i=0;i<n;i++){const cl=i%cols,rw=Math.floor(i/cols);out.push({x:q.x+6+(iw-cols*cell)/2+(cl+.5)*cell,y:q.y+q.h-6-(rw+.5)*cell,R})}return out},
+ draw(t){const c=this.cx,w=this.w,h=this.h;if(!c)return;c.clearRect(0,0,w,h);
+  const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#eaf3f9');g.addColorStop(.72,'#f6f1e8');g.addColorStop(.72,'#d9d2c4');g.addColorStop(1,'#cfc7b8');c.fillStyle=g;c.fillRect(0,0,w,h);
+  c.strokeStyle='#ffffff90';c.lineWidth=1;for(let x=w*.4;x<w;x+=34){c.beginPath();c.moveTo(x,0);c.lineTo(x,h*.72);c.stroke()}
+  const L=this.lay(),V=this.vis();
+  /* pipes */
+  c.strokeStyle='#9aa7b4';c.lineWidth=Math.max(5,h*.03);c.lineCap='round';[[L.A,.38],[L.B,.62]].forEach(([q,fy])=>{c.beginPath();c.moveTo(q.x+q.w,q.y+q.h*.5);c.lineTo(L.P.x-4,L.P.y+L.P.h*fy);c.stroke()});
+  if(!V){this.press(L,0);this.belt(L,0);this.crate(L,'',0);return}
+  const D=this.run?this.run.D:1,cy=t!=null?Math.floor(t/D):this.end?V.cyc:0,f=t!=null?(t%D)/D:0,cyc=Math.min(cy,V.cyc),live=t!=null&&cy<V.cyc;
+  const sA=this.slots(L.A,V.nA),sB=this.slots(L.B,V.nB);
+  const usedA=cyc*V.ca+(live&&f>0?V.ca:0),usedB=cyc*V.cb+(live&&f>0?V.cb:0);
+  const tier=P.upg.bin||0;
+  this.bin(L.A,'A',V.a,txtOf(this.o.givenTxt[V.a]||''),sA,V.nA-Math.min(V.nA,usedA),S.sel===V.a,tier,this.end&&V.lim===V.a,this.end&&V.ex===V.a?V.v.left:'');
+  this.bin(L.B,'B',V.b,txtOf(this.o.givenTxt[V.b]||''),sB,V.nB-Math.min(V.nB,usedB),S.sel===V.b,tier,this.end&&V.lim===V.b,this.end&&V.ex===V.b?V.v.left:'');
+  /* parts flying into the press */
+  const px=L.P.x+L.P.w*.5,py=L.P.y+L.P.h*.55;
+  if(live&&f<.35){const p=ease(f/.35);const fly=(sl,n,cnum,fm)=>{for(let i=0;i<cnum;i++){const s=sl[n-1-cyc*cnum-i];if(!s)continue;this.mol(fm,s.x+(px-s.x)*p,s.y+(py-s.y)*p-Math.sin(p*3.14)*18,s.R)}};fly(sA,V.nA,V.ca,V.a);fly(sB,V.nB,V.cb,V.b)}
+  const stamp=live&&f>=.35&&f<.55?Math.sin((f-.35)/.2*Math.PI):0;
+  this.belt(L,t!=null?t*.06:0);this.press(L,stamp);
+  /* products on the belt and in the crate */
+  const R0=Math.min(14,L.belt.h*1.3),bx0=L.belt.x+4,bx1=L.C.x+L.C.w*.4,by=L.belt.y-R0*.9;let inC=0;const travel=D*.6;
+  for(let j=0;j<V.cyc;j++){const s0=(j+.5)*D;if(t==null){if(this.end)inC+=V.cp-(this.run?0:0);continue}const p=(t-s0)/travel;if(p<0)break;
+   for(let i=0;i<V.cp;i++){const drop=this.run&&this.run.drops.has(j)&&i===0;const pp=p-i*.12;if(pp<0)continue;
+    if(pp>=1){if(!drop)inC++;continue}const x=bx0+(bx1-bx0)*pp;let y=by,al=1;if(drop&&pp>.55){const d=(pp-.55)/.45;y+=d*d*h*.4;al=1-d}this.mol(V.P,x,y,R0,al)}}
+  if(this.end){inC=V.cyc*V.cp-(V.v.pct!=null?Math.max(1,Math.round(V.cyc*V.cp*(1-V.v.pct/100))):0)}
+  const label=this.end?txtOf(V.v.crate||''):V.exact&&t!=null?inC+' '+subTxt(V.P):'',full=this.end?1:Math.min(1,inC/(V.cyc*V.cp));
+  this.crate(L,label,full,V.P,inC,V.v.th&&this.end?'max '+V.v.th:'');
+  if(this.end&&V.v.pct!=null){c.fillStyle='#c0392b';c.font=`800 ${Math.max(11,h*.045)}px Inter,system-ui,sans-serif`;c.textAlign='center';c.fillText('some fell off: real runs come up short',L.belt.x+L.belt.w*.5,h-8)}},
+ bin(q,letter,f,label,sl,n,sel,tier,empty,leftTxt){const c=this.cx;
+  if(sel){c.save();c.shadowColor='#2f8fd0';c.shadowBlur=18;}
+  c.fillStyle=letter==='A'?'#e6f3fc':'#fff3dc';c.strokeStyle=sel?'#2f8fd0':letter==='A'?'#7fb3d9':'#d9a441';c.lineWidth=sel?4:2.5+tier*.8;rr2(c,q.x,q.y,q.w,q.h,10);c.fill();c.stroke();if(sel)c.restore();
+  if(tier>0){c.strokeStyle='#d9a441';c.lineWidth=1.5;for(let i=0;i<tier;i++){c.beginPath();c.moveTo(q.x+8,q.y+q.h-4-i*4);c.lineTo(q.x+q.w-8,q.y+q.h-4-i*4);c.stroke()}}
+  c.fillStyle=letter==='A'?'#2f7fbf':'#b07a1c';rr2(c,q.x+4,q.y+3,22,18,6);c.fill();c.fillStyle='#fff';c.font='900 13px Inter,system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(letter,q.x+15,q.y+12.5);
+  c.fillStyle='#22313b';c.textAlign='left';const fs=Math.max(10,Math.min(14,q.w/12));c.font=`800 ${fs}px Inter,system-ui,sans-serif`;let lt=label||subTxt(f);while(c.measureText(lt).width>q.w-34&&fs>9){lt=lt.slice(0,-2)+'…';if(lt.length<4)break}c.fillText(lt,q.x+30,q.y+12.5);
+  for(let i=0;i<n&&i<sl.length;i++)this.mol(f,sl[i].x,sl[i].y,sl[i].R);
+  if(empty){c.save();c.translate(q.x+q.w/2,q.y+q.h*.6);c.rotate(-.18);c.strokeStyle='#c0392b';c.fillStyle='#c0392bdd';c.lineWidth=2.5;c.font=`900 ${Math.max(13,q.h*.16)}px Inter,system-ui,sans-serif`;c.textAlign='center';c.textBaseline='middle';
+   const tw=c.measureText('RAN OUT').width+14;c.strokeRect(-tw/2,-q.h*.11,tw,q.h*.22);c.fillText('RAN OUT',0,1);c.restore()}
+  if(leftTxt){c.fillStyle='#2f7a45';c.font=`800 ${Math.max(10,Math.min(13,q.w/12))}px Inter,system-ui,sans-serif`;c.textAlign='right';c.textBaseline='alphabetic';c.fillText(txtOf(leftTxt),q.x+q.w-6,q.y+q.h-6)}},
+ press(L,s){const c=this.cx,q=L.P,col=PAINT[P.upg.paint||0];c.fillStyle='#5f6b7a';c.fillRect(q.x+q.w*.1,q.y-6,q.w*.8,8);
+  c.fillStyle=col;rr2(c,q.x,q.y,q.w,q.h*.55,8);c.fill();c.strokeStyle='#0003';c.lineWidth=2;c.stroke();
+  const sy=q.y+q.h*.55+s*q.h*.22;c.fillStyle='#7b8794';c.fillRect(q.x+q.w*.42,q.y+q.h*.5,q.w*.16,sy-(q.y+q.h*.5));c.fillStyle='#4a5563';rr2(c,q.x+q.w*.12,sy,q.w*.76,q.h*.14,4);c.fill();
+  c.fillStyle='#fff';c.font=`900 ${Math.max(9,q.w*.16)}px Inter,system-ui,sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText('PRESS',q.x+q.w/2,q.y+q.h*.2);
+  c.beginPath();c.arc(q.x+q.w/2,q.y+q.h*.38,4,0,7);c.fillStyle=this.run?'#7CFC9a':'#ffd77a';c.fill()},
+ belt(L,off){const c=this.cx,q=L.belt;c.fillStyle='#3d4650';rr2(c,q.x,q.y,q.w+L.C.w*.3,q.h,q.h/2);c.fill();c.strokeStyle='#65717d';c.lineWidth=2;for(let x=q.x+(off%14);x<q.x+q.w+L.C.w*.3;x+=14){c.beginPath();c.moveTo(x,q.y+2);c.lineTo(x-4,q.y+q.h-2);c.stroke()}},
+ crate(L,label,full,Pf,n,sub){const c=this.cx,q=L.C;c.fillStyle='#c99a5b';rr2(c,q.x,q.y,q.w,q.h,6);c.fill();c.strokeStyle='#8a6232';c.lineWidth=2;c.stroke();
+  c.fillStyle='#e8c48f';c.fillRect(q.x+4,q.y+q.h*(1-.85*full)-4,q.w-8,q.h*.85*full);
+  for(let i=0;i<3;i++){c.strokeStyle='#8a623266';c.beginPath();c.moveTo(q.x,q.y+q.h*(i+1)/4);c.lineTo(q.x+q.w,q.y+q.h*(i+1)/4);c.stroke()}
+  c.fillStyle='#22313b';c.textAlign='center';c.textBaseline='middle';c.font=`900 ${Math.max(10,Math.min(15,q.w/5.5))}px Inter,system-ui,sans-serif`;
+  const parts=(label||'?').split(' ');parts.forEach((p,i)=>c.fillText(p,q.x+q.w/2,q.y+q.h*.32+i*Math.max(12,q.w/5)));
+  if(sub){c.font=`700 ${Math.max(9,q.w/7)}px Inter,system-ui,sans-serif`;c.fillStyle='#5c4320';c.fillText(sub,q.x+q.w/2,q.y+q.h*.9)}}};
+function rr2(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+const ease=p=>p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
+const lum=hex=>{const n=parseInt(hex.slice(1),16);return .3*(n>>16)+.59*(n>>8&255)+.11*(n&255)};
+
+/* painted art (ART-BRIEF.md): every picture hides itself if it is missing, so the game works without any */
+const ART=(n,cls,alt)=>`<img src="assets/${n}.webp" class="${cls||''}" alt="${alt||''}" width="64" height="64" onerror="this.remove()">`;
+/* ---------- toast, celebrations, journey ---------- */
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2600)}
+function sr(t){$('sr').textContent=t}
+function confetti(){if(RM)return;if(window.ddParty&&ddParty.celebrate())return;const c=['#ff7d73','#70b7e8','#8fd8c8','#f7c968','#b9a3e6'];for(let i=0;i<50;i++){const p=document.createElement('i');p.className='confetti';p.style.left=Math.random()*100+'vw';p.style.background=c[i%5];p.style.animationDelay=Math.random()*.5+'s';document.body.appendChild(p);setTimeout(()=>p.remove(),3600)}}
+const JK=GAME_KEY+'-journey',jBlank=()=>({xp:0,correct:0,orders:0,best:0,three:0,modes:{},badges:{},trained:{}});let J=jBlank();try{J=Object.assign(jBlank(),JSON.parse(localStorage.getItem(JK)||'{}'))}catch(e){}
+const BADGES=[['first','🌱 First Order','Finish an order',j=>j.orders>=1],['ten','🔟 Ten Clean','10 orders with no misses',j=>j.correct>=10],['fifty','🏅 Fifty Clean','50 orders with no misses',j=>j.correct>=50],
+ ['s5','🔥 Hot Line','5 clean orders in a row',j=>j.best>=5],['s10','⚡ Full Speed','10 clean in a row',j=>j.best>=10],['star3','⭐ Three-Star Run','3 stars on a level',j=>j.three>=1],
+ ['grad','🎓 Trained','Finish all 6 lessons',j=>TRAIN.every(l=>j.trained[l.id])],['rush','⏱️ Rush Hour','200+ points in Shift Rush',()=>P.rushBest>=200],
+ ['daily3','📅 Three-Day Shift','Daily Shift 3 days in a row',()=>P.daily.streak>=3],['all','🧭 Explorer','Play every mode',j=>MODES.every(m=>j.modes[m.id])]];
+function saveJ(){try{localStorage.setItem(JK,JSON.stringify(J))}catch(e){}}
+function renderJ(){const l=Math.floor(J.xp/100)+1,i=J.xp%100;$('jChip').textContent=`Level ${l} • ${J.xp} XP`;$('lvl').textContent='Level '+l;$('xpFill').style.width=i+'%';$('xpTxt').textContent=i+' / 100 XP';
+ $('badges').innerHTML=BADGES.map(([id,t,d])=>`<div class="bdg ${J.badges[id]?'got':''}"><b>${t}</b>${d}</div>`).join('')}
+function badgeCheck(){BADGES.forEach(([id,t,,ok])=>{if(!J.badges[id]&&ok(J)){J.badges[id]=1;toast('Badge earned: '+t)}});saveJ();renderJ()}
+function award(clean){const before=Math.floor(J.xp/100);J.orders++;J.modes[S.mode]=1;if(clean){J.xp+=10+Math.min(S.streak,5)*2;J.correct++;J.best=Math.max(J.best,S.streak)}else J.xp+=3;
+ if(Math.floor(J.xp/100)>before)toast('Level up!');badgeCheck()}
+function gears(n){if(S.mode==='rush'&&n>0)S.rush.score+=n*5;P.gears+=n;saveP();const e=$('hGears');e.textContent=P.gears;const p=e.parentElement;p.classList.remove('pop');void p.offsetWidth;p.classList.add('pop')}
+
+/* ---------- stats (track.js): one ddTrack per order ---------- */
+function ddLog(ok,slip){try{const o=S.o;if(!o||o.logged)return;o.logged=1;if(!window.ddTrack)return;const m=MODES.find(x=>x.id===S.mode);
+ window.ddTrack({game:GAME_ID,course:S.course,mode:m?m.title:S.mode,topic:o.label,correct:!!ok,slip:ok?'':(slip||'other'),sec:Math.round((Date.now()-(S.t0||Date.now()))/1000)})}catch(e){}}
+
+/* ---------- modes, levels, course ---------- */
+function buildModes(){const fresh=!J.xp&&!J.orders;$('modes').innerHTML=GROUPS.map(g=>[g,MODES.filter(m=>m.group===g)]).map(([g,ms],gi)=>`<div class="dd-mgroup" style="--n:${ms.length}"><h3 class="dd-group"><i>${gi+1}</i>${g}</h3>`+ms.map(m=>`<button type="button" class="mode ${m.id===S.mode?'on':''}" aria-pressed="${m.id===S.mode}" data-m="${m.id}" style="--mb:${m.mb};--ma:${m.ma}"><span class="ic">${m.icon}</span><b>${m.title}${fresh&&m===MODES[0]?'<span class="dd-start">Start here</span>':''}</b><small>${m.id==='check'&&P.missed.length?`🔁 ${P.missed.length} missed order${P.missed.length>1?'s':''} to fix`:m.id==='daily'&&P.daily.streak?`📅 ${P.daily.streak}-day streak`:m.short}</small></button>`).join('')+'</div>').join('');
+ $('modes').querySelectorAll('.mode').forEach(b=>b.onclick=()=>{S.mode=b.dataset.m;ui.mode=S.mode;saveUI();buildModes();startMode();goTop()})}
+function buildCourses(){$('coursePick').innerHTML=COURSES.map(c=>`<button type="button" class="${c===S.course?'on':''}" aria-pressed="${c===S.course}" data-c="${c}">CHEM ${c}</button>`).join('');
+ $('coursePick').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.course=b.dataset.c;ui.course=S.course;saveUI();buildCourses();startMode()})}
+const lvList=()=>S.mode==='train'?TRAIN:S.mode==='floor'?FLOOR:null;
+function buildLevels(){const L=lvList();$('lvRow').classList.toggle('hidden',!L);if(!L)return;
+ $('lvRow').innerHTML=L.map((l,i)=>{const st=P.stars[S.course+':'+l.id]||0,dn=S.mode==='train'?J.trained[l.id]:st;return `<button type="button" class="lv ${i===S.lv?'on':''}" data-i="${i}" aria-pressed="${i===S.lv}" title="${esc(l.t)}"><span class="z">${l.z}</span>${i+1}<small>${S.mode==='train'?(dn?'✓':''):'★'.repeat(st)}</small></button>`}).join('');
+ $('lvRow').querySelectorAll('.lv').forEach(b=>b.onclick=()=>{S.lv=Number(b.dataset.i);ui.lv[S.mode]=S.lv;saveUI();startMode();goTop()})}
+function defFor(){if(S.mode==='train'||S.mode==='floor'){const L=lvList();S.lv=Math.min(L.length-1,Math.max(0,ui.lv[S.mode]||0));return L[S.lv]}
+ if(S.mode==='daily'){const d=today(),seed=hashStr(d+S.course);return {id:'daily',t:'Daily Shift '+d,n:5,list:DAILY_SET.map(([k,o],i)=>({kind:k,opt:o,seed:seed+i*101})),video:'limiting'}}
+ if(S.mode==='check'){const miss=P.missed.filter(m=>m.course===S.course).slice(0,4),rest=shuf(CHECK_SET).slice(0,10-miss.length).map(([k,o])=>({kind:k,opt:o}));
+  return {id:'check',t:'Skill Check',n:10,list:shuf([...miss.map(m=>Object.assign({again:true},m)),...rest]),video:'limiting'}}
+ return {id:'rush',t:'Shift Rush',n:0,video:'limiting'}}
+function specAt(i){const d=S.def;if(d.list)return d.list[i];if(d.kind==='mix'||S.mode==='rush'){const[k,o]=pick(MIX);return{kind:k,opt:o}}return{kind:d.kind,opt:d.opt}}
+function startMode(){clearInterval(S.timer);$('ov').classList.add('hidden');S.def=defFor();S.oi=0;S.results=[];S.levelMiss=0;S.levelShown=0;S.missedThisRun=[];
+ $('modeTitle').textContent=MODES.find(m=>m.id===S.mode).title;buildLevels();
+ if(S.mode==='rush'){S.rush={end:Date.now()+(120+10*(P.upg.ot||0))*1000,strikes:0,score:0,orders:0};S.timer=setInterval(rushTick,250)}
+ if(S.mode==='train')return intro();newOrder()}
+
+/* ---------- one order ---------- */
+function newOrder(){const sp=specAt(S.oi),opt=Object.assign({},sp.opt,{course:S.course});let o;try{o=makeOrder(sp.kind,opt,sp.seed)}catch(e){o=makeOrder('gram',{course:S.course})}
+ o.again=!!sp.again;S.o=o;S.si=0;S.sel=null;S.stepMissed=false;S.orderMiss=0;S.orderShown=0;S.firstSlip='';S.hintN=0;S.phase='step';S.t0=Date.now();
+ FX.setOrder(o);renderBP();renderTicket();$('hintBox').className='hintbox';fb('','');$('btnRow').classList.remove('hidden');$('nextBottom').classList.add('hidden');video();renderRef();hud()}
+function renderBP(){const o=S.o,e=o.B.e,V=FX.vis();$('bp').innerHTML=`📐 Blueprint: ${eqHtml(e)}<small>Each stamp of the press uses ${e.lhs.map(([f,n])=>n+' '+fh(f)).join(' + ')} and makes ${e.rhs.map(([f,n])=>n+' '+fh(f)).join(' + ')}.</small>`;
+ $('fxNote').textContent=V&&V.exact?'Every dot is one particle.':'The dots show the recipe ratio; each dot stands for many particles.'}
+function hud(){const d=S.def;$('hOrder').textContent=S.mode==='rush'?S.rush.orders+1:(S.oi+1)+'/'+d.n;$('hGears').textContent=P.gears;$('hStreak').textContent=S.streak;const g=$('goal');g.classList.remove('warn');
+ if(S.mode==='rush'){const left=Math.max(0,Math.ceil((S.rush.end-Date.now())/1000));g.classList.toggle('warn',left<=15);g.innerHTML=`⏱️ ${Math.floor(left/60)}:${String(left%60).padStart(2,'0')} · ${'❌'.repeat(S.rush.strikes)}${'⬜'.repeat(3-S.rush.strikes)}<span class="gp">⭐ ${S.rush.score} · best ${P.rushBest}</span>`}
+ else if(S.mode==='floor'){const st=P.stars[S.course+':'+d.id]||0;g.innerHTML=`${d.z} ${esc(d.t)}<span class="gp">${st?'★'.repeat(st)+'☆'.repeat(3-st):'no stars yet'}</span>`}
+ else if(S.mode==='train')g.innerHTML=`${d.z} Lesson ${S.lv+1}: ${esc(d.t)}<span class="gp">${S.phase==='intro'?'example':'try '+(S.oi+1)+'/'+d.n}</span>`;
+ else if(S.mode==='daily')g.innerHTML=`📅 Daily Shift<span class="gp">🔥 ${P.daily.streak} day${P.daily.streak===1?'':'s'}</span>`;
+ else g.innerHTML=`📝 Skill Check${S.o&&S.o.again?' · 🔁 a missed order':''}<span class="gp">${S.results.filter(r=>r.clean).length} right so far</span>`}
+function renderTicket(){const o=S.o,st=o.steps[S.si];
+ let h=`<div class="tkhead"><span>🧾 ${S.mode==='rush'?'Rush order':'Order '+(S.oi+1)+(S.def.n?' of '+S.def.n:'')}</span><span class="kt">${o.label}${o.again?' · 🔁':''}</span></div><p class="prompt">${o.prompt}</p>`;
+ if(S.si)h+=`<ul class="done">${o.steps.slice(0,S.si).map(s=>`<li>✓ ${s.short}: <b>${s.type==='pick'?fh(s.answer):esc(s.shown)}</b></li>`).join('')}</ul>`;
+ if(st&&S.phase==='step'){h+=`<p class="sq">${st.q}</p>`;
+  if(st.type==='pick')h+=`<div class="picks">${st.choices.map((f,i)=>`<button type="button" class="opt ${S.sel===f?'sel':''}" data-k="${f}" aria-pressed="${S.sel===f}"><span class="L" style="background:${i?'#b07a1c':'#2f7fbf'}">${i?'B':'A'}</span>${fh(f)}</button>`).join('')}</div><p class="tip">Tap a bin in the factory or a button here.</p>`;
+  else h+=`<div class="numrow"><input id="numIn" class="num" inputmode="${st.sf?'decimal':'numeric'}" autocomplete="off" enterkeyhint="done" placeholder="Your answer" aria-label="Your answer in ${esc(st.unit)}"><span class="unit">${esc(st.unit)}</span></div><p class="tip">${st.sf?`Round to <b>${st.sf} significant figures</b>.`:'A whole number.'}</p>`}
+ $('ticket').innerHTML=h;$('ticket').querySelectorAll('.opt').forEach(b=>b.onclick=()=>choosePick(b.dataset.k))}
+function choosePick(f){if(S.phase!=='step')return;S.sel=f;$('ticket').querySelectorAll('.opt').forEach(x=>{x.classList.toggle('sel',x.dataset.k===f);x.setAttribute('aria-pressed',x.dataset.k===f);x.classList.remove('wrong')});FX.draw();snd('clunk')}
+function fb(k,h){$('fb').className='fb '+k;$('fb').innerHTML=h}
+function missStep(slip,msg){if(!S.stepMissed){S.stepMissed=true;S.orderMiss++;S.levelMiss++;if(!S.firstSlip){S.firstSlip=slip;ddLog(false,slip)}
+  if(S.mode==='rush'){S.rush.strikes++;if(S.rush.strikes>=3){hud();fb('bad',msg);return setTimeout(endRush,1400)}}}
+ S.streak=0;hud();snd('bad');fb('bad','<div class="coach">'+ART('por-rhea-think','','')+'<div>'+msg+'</div></div>');sr(txtOf(msg))}
+function check(){if(S.phase!=='step')return;const st=S.o.steps[S.si];
+ if(st.type==='pick'){if(!S.sel)return fb('bad','Tap a bin first (or a button above).');if(S.sel!==st.answer){const k=S.sel;$('ticket').querySelector(`.opt[data-k="${k}"]`)?.classList.add('wrong');S.sel=null;FX.draw();return missStep(st.slipNot[k],'🔎 '+st.whyNot[k])}return stepRight(false)}
+ const raw=$('numIn').value,v=parseNum(raw);
+ if(!String(raw).trim())return fb('bad','Type your answer first.');
+ if(isNaN(v))return fb('bad',CP?CP.notNumberMsg(raw,'2.45'):'Type a number, like 2.45.');
+ const ok=st.sf?(Math.abs(v-st.answer)<=Math.abs(st.answer)*.01||Math.abs(v-Number(st.answer.toPrecision(st.sf)))<=Math.abs(st.answer)*1e-9||(st.dp!=null&&Math.abs(v-st.answer)<=Math.pow(10,-st.dp)*.51)):Math.abs(v-st.answer)<1e-9;
+ if(ok){if(st.sf&&sfCount(raw)!==st.sf){if(!S.sfNoted){S.sfNoted=1}return fb('bad',CP?CP.sfCloseMsg(raw,st.sf,esc(fmtC(st.answer,st.sf))+' '+esc(st.unit)):`✏️ Your math is right! Now round to <b>${st.sf} significant figures</b>.`)}return stepRight(false)}
+ if(!st.sf&&!Number.isInteger(v))return missStep('other','🔎 Particles come in whole numbers. '+st.hints[0]);
+ const t=trapFor(st,v);if(t)return missStep(t.slip,'🔎 '+t.msg+' Try again.');
+ missStep('other','🔎 Not quite. '+st.hints[0]+' Tap 💡 Hint for the setup.')}
+function stepRight(assisted){const st=S.o.steps[S.si];if(!assisted&&!S.stepMissed)gears(2);if(assisted){S.orderShown++;S.levelShown++;S.streak=0;if(!S.firstSlip){S.firstSlip='shown';ddLog(false,'shown')}}
+ S.si++;S.stepMissed=false;S.sel=null;S.hintN=0;$('hintBox').className='hintbox';FX.draw();
+ if(S.si<S.o.steps.length){snd('ok');fb('good',(assisted?'👀 ':'✅ ')+st.why);renderTicket();setTimeout(()=>{const n=$('numIn');if(n&&!matchMedia('(pointer:coarse)').matches)n.focus({preventScroll:true})},50);return}
+ orderDone(st,assisted)}
+function orderDone(st,assisted){const o=S.o,clean=!S.orderMiss&&!S.orderShown;S.phase='ready';if(clean){S.streak++;gears(5)}
+ ddLog(clean,S.firstSlip||'other');award(clean);
+ if(!clean&&S.mode!=='check'&&S.mode!=='train')addMissed(o);if(S.mode==='check'&&o.again&&clean)P.missed=P.missed.filter(m=>m.seed!==o.seed);saveP();
+ S.results.push({o,clean});if(S.mode==='rush')S.rush.orders++;
+ const card=window.ddMethod&&ddMethod.has&&ddMethod.has(o.method)?ddMethod.html(o.method):'';
+ fb('good',`${clean?'✅ <b>Order complete!</b> ⚙ +5 bonus.':assisted?'👀 Here it is.':'✅ <b>Order complete.</b>'} ${st.why}<ol class="sol">${o.sol.map(x=>`<li>${x}</li>`).join('')}</ol>${card}<button class="linkbtn" onclick="openVideo()">🎥 Watch Dr. Dan explain it</button>`);
+ renderTicket();$('btnRow').classList.add('hidden');const nb=$('nextBottom');nb.disabled=false;nb.textContent='▶ Run the line';nb.classList.remove('hidden');hud();
+ if(clean){snd('ok');confetti()}if(S.mode==='rush')return runLine();nb.focus({preventScroll:true})}
+function runLine(){S.phase='running';const nb=$('nextBottom');nb.disabled=true;nb.textContent='Running… (tap the factory to skip)';
+ FX.play(()=>{S.phase='ran';snd('ding');const last=S.def.n&&S.oi+1>=S.def.n;nb.disabled=false;nb.textContent=last?'Finish ✓':S.mode==='rush'?'Next rush order →':'Next order →';sr('The line ran. '+txtOf(S.o.vis&&S.o.vis.crate||''));
+  if(S.mode==='rush'){if(Date.now()<S.rush.end&&S.rush.strikes<3)setTimeout(()=>{if(S.phase==='ran'&&S.mode==='rush'){S.oi++;newOrder()}},500)}})}
+function addMissed(o){if(P.missed.some(m=>m.seed===o.seed&&m.kind===o.kind))return;P.missed.unshift({kind:o.kind,opt:Object.assign({},o.opt,{guided:false,course:undefined}),seed:o.seed,course:S.course});P.missed=P.missed.slice(0,20)}
+function advance(){if(S.def.n&&S.oi+1>=S.def.n)return levelDone();S.oi++;newOrder();goTop()}
+function hint(){if(S.phase!=='step')return;const st=S.o.steps[S.si],i=Math.min(S.hintN,st.hints.length-1);S.hintN++;
+ $('hintBox').innerHTML='💡 '+st.hints[i]+(S.hintN<st.hints.length?' <button class="linkbtn" onclick="hint()">More help</button>':'')+(VIDEO_FOR[S.o.video]?` <button class="linkbtn" onclick="openVideo()">🎥 Watch Dr. Dan</button>`:'');$('hintBox').className='hintbox on';
+ if(window.ddView)ddView.reveal($('hintBox'),{keep:$('ticket').querySelector('.sq')||$('ticket')})}
+function showAns(){if(S.phase!=='step')return;const st=S.o.steps[S.si];if(st.type==='pick'){S.sel=st.answer}else{const n=$('numIn');if(n)n.value=st.sf?fmtC(st.answer,st.sf):String(st.answer)}stepRight(true)}
+
+/* ---------- Factory Training intro: a worked example you can watch run ---------- */
+function intro(){const d=S.def,opt=Object.assign({},d.opt,{course:S.course});const ex=makeOrder(d.kind,opt);S.o=ex;S.phase='intro';S.ex=ex;
+ FX.setOrder(ex);renderBP();video();renderRef();hud();$('hintBox').className='hintbox';fb('','');$('btnRow').classList.add('hidden');
+ $('ticket').innerHTML=`<div class="tkhead"><span>🎓 Lesson ${S.lv+1}: ${esc(d.t)}</span><span class="kt">Worked example</span></div>
+ <div class="coach">${ART('por-rhea','','Rhea the forewoman')}<div><p>${d.coach}</p></div></div><p class="prompt">${ex.prompt}</p><ol class="sol">${ex.steps.map(s=>`<li><b>${s.short}:</b> ${s.why}</li>`).join('')}</ol>
+ <button type="button" class="dd-btn-quiet" id="exRun">▶ Watch the example run</button> ${window.ddMethod&&ddMethod.has&&ddMethod.has(ex.method)?ddMethod.html(ex.method):''}`;
+ $('exRun').onclick=()=>{$('exRun').disabled=true;FX.setOrder(ex);FX.play(()=>{$('exRun').disabled=false;$('exRun').textContent='▶ Watch it again';snd('ding')})};
+ const nb=$('nextBottom');nb.disabled=false;nb.textContent='Try one yourself →';nb.classList.remove('hidden')}
+
+/* ---------- end of a level, Skill Check or Rush ---------- */
+function levelDone(){S.phase='levelDone';const d=S.def,bad=S.levelMiss+S.levelShown,stars=bad===0?3:bad<=2?2:1;$('btnRow').classList.add('hidden');fb('','');let h='',nextTxt='Play again ↻';
+ if(S.mode==='check'){const right=S.results.filter(r=>r.clean).length;P.checkBest=Math.max(P.checkBest||0,right);saveP();
+  h=`<div class="summary"><div class="stars">${right}/10</div><p><b>Skill Check done.</b> ${right>=8?'Test ready! 🎉':right>=5?'Getting there. Fix the misses below.':'Go back to Factory Floor for practice.'}</p>
+  <table>${S.results.map((r,i)=>`<tr><td>${i+1}</td><td>${r.o.label}</td><td>${txtOf(r.o.B.e?eqHtml(r.o.B.e):'')}</td><td>${r.clean?'✅':'🔁 comes back'}</td></tr>`).join('')}</table></div>`;nextTxt='New Skill Check ↻'}
+ else{const key=S.course+':'+d.id;if(S.mode==='train')J.trained[d.id]=1;else{P.stars[key]=Math.max(P.stars[key]||0,stars);if(stars===3)J.three++}
+  if(S.mode==='daily'){const t=today(),y=new Date(Date.now()-864e5),ys=y.getFullYear()+'-'+String(y.getMonth()+1).padStart(2,'0')+'-'+String(y.getDate()).padStart(2,'0');if(P.daily.last!==t){P.daily.streak=P.daily.last===ys?P.daily.streak+1:1;P.daily.last=t}}
+  saveP();badgeCheck();const L=lvList(),more=L&&S.lv+1<L.length;
+  h=`<div class="summary">${ART('por-rhea-cheer','cheer','Rhea cheering')}<div class="stars">${S.mode==='train'?'🎓':'★'.repeat(stars)+'☆'.repeat(3-stars)}</div><p><b>${S.mode==='train'?'Lesson done!':S.mode==='daily'?'Shift done! See you tomorrow.':'Level done!'}</b> ${bad===0?'A clean run: no misses.':bad+' miss'+(bad>1?'es':'')+' or shown answers.'+(S.mode!=='train'?' Missed orders come back in the 📝 Skill Check.':'')}</p></div>`;
+  if(more)nextTxt=(S.mode==='train'?'Next lesson':'Next level')+' →'}
+ $('ticket').innerHTML=`<div class="tkhead"><span>🏁 ${esc(d.t||'')}</span></div>`+h;const nb=$('nextBottom');nb.disabled=false;nb.textContent=nextTxt;nb.classList.remove('hidden');buildLevels();buildModes();
+ if(window.ddParty&&ddParty.big)try{ddParty.big()}catch(e){}confetti();snd('win');hud();if(window.ddView)ddView.toQuestion($('ticket'),{behavior:'auto'})}
+function rushTick(){if(S.mode!=='rush'){clearInterval(S.timer);return}hud();if(Date.now()>=S.rush.end)endRush()}
+function endRush(){if(S.phase==='over')return;clearInterval(S.timer);S.phase='over';fb('','');$('hintBox').className='hintbox';const sc=S.rush.score,best=sc>P.rushBest;if(best)P.rushBest=sc;saveP();badgeCheck();$('btnRow').classList.add('hidden');
+ $('ticket').innerHTML=`<div class="tkhead"><span>⏱️ Shift over</span></div><div class="summary"><div class="stars">⭐ ${sc}</div><p>${S.rush.orders} order${S.rush.orders===1?'':'s'} shipped. ${best?'<b>New best!</b>':'Best: '+P.rushBest}</p><p class="tip">Buy ⏰ Overtime in 🛠 Upgrades for more time.</p></div>`;
+ const nb=$('nextBottom');nb.disabled=false;nb.textContent='Start a new shift ↻';nb.classList.remove('hidden');hud();snd('win');if(window.ddView)ddView.toQuestion($('ticket'),{behavior:'auto'})}
+function nextTap(){const ph=S.phase;
+ if(ph==='intro'){S.phase='step';S.oi=0;newOrder();return goTop()}
+ if(ph==='ready')return runLine();
+ if(ph==='ran'){if(S.mode==='rush'){S.oi++;newOrder();return goTop()}return advance()}
+ if(ph==='levelDone'){const L=lvList();if(L&&S.lv+1<L.length){S.lv++;ui.lv[S.mode]=S.lv;saveUI()}startMode();return goTop()}
+ if(ph==='over'){startMode();return goTop()}}
+
+/* ---------- upgrades ---------- */
+function upgrades(){const b=$('ovBox');const row=(k)=>{const u=UPG[k],lv=P.upg[k]||0;if(k==='paint')return `<div class="upg"><span class="i">🎨</span><div><b>Paint job</b><small>${u.d} New colors cost ${u.cost[0]} ⚙.</small><div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">${PAINT.map((c,i)=>`<button type="button" class="dd-btn-quiet" data-paint="${i}" style="min-width:44px;background:${c};border-color:${i===lv?'#263840':'#fff'};border-width:3px" aria-label="Paint ${i+1}${P.paints.includes(i)?'':' (locked)'}">${P.paints.includes(i)?(i===lv?'✓':''):'🔒'}</button>`).join('')}</div></div><span></span></div>`;
+  const max=lv>=u.cost.length,cost=u.cost[lv];return `<div class="upg"><span class="i">${u.t.split(' ')[0]}</span><div><b>${u.t.slice(u.t.indexOf(' ')+1)}</b> <span class="pips">${'●'.repeat(lv)}${'○'.repeat(u.cost.length-lv)}</span><small>${u.d}</small></div>${max?'<b>MAX</b>':`<button type="button" class="dd-btn-quiet" data-buy="${k}" ${P.gears<cost?'disabled':''}>${cost} ⚙</button>`}</div>`};
+ b.innerHTML=`<h3 id="ovT" style="margin:0 0 4px">🛠 Upgrades <span class="badge">⚙ ${P.gears} gears</span></h3><p class="tip">Earn gears with right answers (⚙ 2 a step, +5 for a clean order). Upgrades change speed and looks only, never the chemistry.</p>${['belt','bin','ot','paint'].map(row).join('')}<button type="button" class="dd-btn dd-wide" id="ovClose" style="margin-top:8px">Back to the line</button>`;
+ $('ov').classList.remove('hidden');$('ovClose').onclick=()=>{$('ov').classList.add('hidden');$('upgBtn').focus()};$('ovClose').focus({preventScroll:true});
+ b.querySelectorAll('[data-buy]').forEach(x=>x.onclick=()=>{const k=x.dataset.buy,c=UPG[k].cost[P.upg[k]||0];if(P.gears<c)return;P.gears-=c;P.upg[k]=(P.upg[k]||0)+1;saveP();snd('win');toast(UPG[k].t+' upgraded!');FX.draw();hud();upgrades()});
+ b.querySelectorAll('[data-paint]').forEach(x=>x.onclick=()=>{const i=Number(x.dataset.paint);if(!P.paints.includes(i)){if(P.gears<UPG.paint.cost[0])return toast('Paint costs '+UPG.paint.cost[0]+' ⚙');P.gears-=UPG.paint.cost[0];P.paints.push(i)}P.upg.paint=i;saveP();snd('ok');FX.draw();hud();upgrades()});
+ if(window.ddView)ddView.reveal(b,{block:'start'})}
+
+/* ---------- reference panel + video ---------- */
+function renderRef(){const o=S.o,M=id=>window.ddMethod&&ddMethod.has&&ddMethod.has(id)?ddMethod.html(id):'';const sp=o?[...new Set([...o.B.e.lhs,...o.B.e.rhs].map(x=>x[0]))]:[];
+ $('refBody').innerHTML=`<div class="refcard"><b>Limiting reactant (class method)</b><div>1. <b>Balance</b> first.<br>2. Assume each reactant is limiting: take each one to the <b>same product</b>.<br>3. The one that makes <b>less</b> product is limiting. That smaller amount is the <b>theoretical yield</b>.</div></div>
+ <div class="refcard"><b>Solution map (grams)</b><div>g A → mol A → mol product → g product<br>${frc('1 mol','molar mass g')} × ${frc('coef. product','coef. reactant')} × ${frc('molar mass g','1 mol')}</div></div>
+ <div class="refcard"><b>% yield and leftovers</b><div>% yield = ${frc('actual yield','theoretical yield')} × 100%<br>Leftover = start − used (used: chain from the limiting reactant)</div></div>
+ ${o?`<div class="refcard"><b>This blueprint</b><div>${eqHtml(o.B.e)}</div><div style="margin-top:4px">${sp.map(mmSum).join('<br>')}</div></div>`:''}
+ <div class="refcard"><b>Sig figs</b><div>× and ÷: keep the fewest sig figs (3 here). Subtracting: keep the fewest decimal places. Particle counts are exact.</div></div>${M('stoich.limiting')}${M('stoich.yield')}${M('stoich.mass')}`}
+const mmss=t=>Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
+function video(){const v=VIDEO_FOR[S.o&&S.o.video];const src=v?`https://www.youtube.com/embed/${v[0]}?start=${v[1]}&rel=0`:`https://www.youtube.com/embed/videoseries?list=${PLAYLIST}&rel=0`;
+ $('vidCard').innerHTML=v?`<small>🎯 Matched to this order</small><b>${esc(v[2])}</b>`:'<small>📺 Chapter 11 playlist</small>';$('player').dataset.want=src;if($('videoPanel').open&&$('player').src!==src)$('player').src=src}
+function openVideo(){$('videoPanel').open=true;$('player').src=$('player').dataset.want;if(window.ddView)ddView.reveal($('videoPanel'),{block:'start'})}
+$('videoPanel').addEventListener('toggle',()=>{if($('videoPanel').open&&!$('player').src)$('player').src=$('player').dataset.want});
+
+/* ---------- scrolling only through ddView (embed.js) ---------- */
+function goTop(){if(window.ddView){ddView.toQuestion($('practice'),{behavior:'auto'});if(!ddView.inCanvas())setTimeout(()=>ddView.toQuestion($('practice'),{behavior:'auto'}),250)}}
+function revealFb(){if(!window.ddView||!$('fb').innerHTML)return;const nb=$('nextBottom');ddView.reveal(nb.classList.contains('hidden')?$('fb'):nb,{keep:$('ticket').querySelector('.sq')||$('ticket')})}
+$('checkBtn').onclick=()=>{check();revealFb()};$('hintBtn').onclick=hint;$('showBtn').onclick=()=>{showAns();revealFb()};
+$('nextBottom').onclick=()=>{const was=S.phase;nextTap();if(was==='ready'&&window.ddView)ddView.reveal($('fxWrap'),{block:'nearest'})};
+$('upgBtn').onclick=upgrades;
+$('sndBtn').onclick=()=>{ui.snd=!ui.snd;saveUI();$('sndBtn').setAttribute('aria-pressed',ui.snd);$('sndBtn').textContent=ui.snd?'🔊 Sound':'🔇 Sound';if(ui.snd)snd('ok')};
+$('sndBtn').setAttribute('aria-pressed',ui.snd);$('sndBtn').textContent=ui.snd?'🔊 Sound':'🔇 Sound';
+{let armed=0;$('resetBtn').onclick=()=>{if(!armed){$('resetBtn').textContent='Tap again to confirm';armed=setTimeout(()=>{armed=0;$('resetBtn').textContent='Reset progress'},4000);return}clearTimeout(armed);armed=0;J=jBlank();P=pBlank();saveJ();saveP();$('resetBtn').textContent='Reset progress';renderJ();buildModes();startMode()}}
+if(!matchMedia('(max-width:1000px)').matches){$('journey').open=true;$('refPanel').open=false}
+document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const t=e.target.tagName;if(e.key==='Escape'&&!$('ov').classList.contains('hidden')){$('ov').classList.add('hidden');return}
+ if(t==='INPUT'){if(e.key==='Enter'&&e.target.id==='numIn'){e.preventDefault();$('checkBtn').click()}return}
+ if(t==='TEXTAREA'||t==='SELECT'||e.target.isContentEditable)return;const st=S.o&&S.o.steps[S.si];
+ if(S.phase==='step'&&st&&st.type==='pick'&&(e.key==='1'||e.key==='2'||e.key==='a'||e.key==='b')){choosePick(st.choices[(e.key==='2'||e.key==='b')?1:0]);return}
+ if(e.key==='Enter'&&!/^(BUTTON|SUMMARY|A)$/.test(t)){e.preventDefault();S.phase==='step'?$('checkBtn').click():$('nextBottom').click()}});
+/* deep links: ?course=1A|3A&mode=train|floor|daily|rush|check&level=N */
+{const c=(params.get('course')||'').toUpperCase(),m=params.get('mode'),l=Number(params.get('level'));if(COURSES.includes(c))S.course=c;if(MODES.some(x=>x.id===m))S.mode=m;if(l>=1&&(S.mode==='train'||S.mode==='floor'))ui.lv[S.mode]=l-1}
+/* Self-audit: audit() in the console builds n orders of every kind and checks them (tools/check.js does much more) */
+function audit(n=100){const bad=[];for(const[k,o]of[...MIX,['part',{guided:true,left:true}],['gram',{guided:true}],['left',{guided:true}]])for(const c of COURSES)for(let i=0;i<n;i++){try{const q=makeOrder(k,Object.assign({},o,{course:c}));q.steps.forEach(s=>{if(!s.hints||!s.why)bad.push(k+': missing hint/why');if(s.type==='num'&&s.sf&&sfCount(fmtC(s.answer,s.sf))!==s.sf)bad.push(k+': shown answer fails sig figs')})}catch(e){bad.push(k+': '+e.message)}}return bad.length?bad.slice(0,30):'OK'}
+FX.init();buildModes();buildCourses();renderJ();startMode();
+/* first-time tour (tour.v2.js): once for a new student; 🧭 Tour replays it */
+if(window.ddTour)ddTour.init({id:'limitingfactory',button:'#tourSlot',steps:TOUR_STEPS,isNew:()=>!J.xp&&!J.orders&&!params.get('mode')});
+/* 📺 Present to class (present.js): ?present or Shift+P sends theoretical-yield questions to the Final Boss Class Game (c[0] right, x[i] why c[i] is wrong) */
+function cgpMake(n){const out=[];for(let k=0;k<n*6&&out.length<n;k++){let o;try{o=makeOrder('gram',{course:S.course})}catch(e){continue}const st=o.steps.find(s=>s.id==='prod');if(!st)continue;
+ const txt=v=>fmtC(v,3)+' g',ans=txt(st.answer),seen=new Set([ans]),wr=[];for(const t of st.traps){const s=txt(t.v);if(!seen.has(s)){seen.add(s);wr.push([s,txtOf(t.msg)])}}if(wr.length<3)continue;const w3=shuf(wr).slice(0,3);
+ out.push({t:'Theoretical yield',q:o.prompt+' What is the theoretical yield of '+fh(o.B.P)+'?',c:[ans,...w3.map(x=>x[0])],x:['',...w3.map(x=>x[1])],h:st.hints[0],w:o.sol.join('<br>')})}return out}
+addEventListener('DOMContentLoaded',()=>{renderRef();if(window.CGPresent)CGPresent.init({src:GAME_NAME,icon:GAME_ICON,get course(){return S.course},make:cgpMake,hostIn:'#practice'})});
+addEventListener('load',()=>{FX.size();renderRef()});
+</script>
+</body></html>
