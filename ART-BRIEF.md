@@ -1,6 +1,6 @@
 # Limiting Reagent Factory: art brief
 
-**Status (2026-12-16): no pictures yet.** The game works without any of them: it draws its own logo and the whole factory on a canvas. When a picture arrives, it shows up on its own (each one hides itself while it is missing).
+**Status (2026-12-17): all 16 pictures done (v1.1).** Full-size originals: `Study Games/Art source zips/limitingfactory-art.zip`. Zone cards show in Factory Floor on the first order of each new zone; the game still draws its own factory on a canvas.
 
 The design is our own: a friendly cartoon chemistry workshop. Don't copy the look of any commercial factory game.
 

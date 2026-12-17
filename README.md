@@ -2,7 +2,7 @@
 
 Arcade stoichiometry game for CHEM 3A (Ch 11) and CHEM 1A (OpenStax 4.3–4.4). Will live at https://itsdrdan.github.io/limitingfactory/
 
-Current version: 1.0
+Current version: 1.1
 
 Two parts bins feed a press that stamps out product by the balanced equation (the blueprint). Predict which bin runs out first and how much product comes off the line, then ▶ Run the line and watch it: the limiting bin runs out, the excess bin keeps its leftovers, the crate fills.
 
@@ -16,3 +16,4 @@ Two parts bins feed a press that stamps out product by the balanced equation (th
 
 ## Versions
 - v1.0 (2026-12-16): first release.
+- v1.1 (2026-12-17): art: logo, share picture, Rhea (4 portraits), 5 mode tiles, 5 zone cards (Factory Floor shows a zone card on the first order of each new zone). Drawn in ChatGPT from ART-BRIEF.md.
