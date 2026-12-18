@@ -707,11 +707,14 @@ function buildModes(){const fresh=!J.xp&&!J.orders;$('modes').innerHTML=GROUPS.m
  $('modes').querySelectorAll('.mode').forEach(b=>b.onclick=()=>{S.mode=b.dataset.m;ui.mode=S.mode;saveUI();buildModes();startMode();goTop()})}
 function buildCourses(){$('coursePick').innerHTML=COURSES.map(c=>`<button type="button" class="${c===S.course?'on':''}" aria-pressed="${c===S.course}" data-c="${c}">CHEM ${c}</button>`).join('');
  $('coursePick').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.course=b.dataset.c;ui.course=S.course;saveUI();buildCourses();startMode()})}
+/* ?try=<code>: 3 orders of one card type (used by vet.html) */
+const TRY={part:['Particles: which bin runs out',['part',{}]],parttrap:['Particles: the smaller bin isn’t always limiting',['part',{trap:true}]],partleft:['Particles: leftovers',['part',{left:true}]],mol:['Moles: limiting reactant',['mol',{}]],molleft:['Moles: leftovers',['mol',{left:true}]],gram:['Grams: theoretical yield',['gram',{}]],gramtrap:['Grams: the heavier bin can run out',['gram',{trap:true}]],pct:['% yield',['yield',{v:'pct'}]],full:['The full run (limiting → theoretical → %)',['yield',{v:'full'}]],back:['Work backward: actual from % yield',['yield',{v:'back'}]],two:['Two bins at % yield',['yield',{v:'two'}]],need:['Order Desk: how much goes in?',['yield',{v:'need'}]],left:['Leftover grams',['left',{}]],more:['Top it up: how much more?',['left',{more:true}]]};
 const lvList=()=>S.mode==='train'?TRAIN:S.mode==='floor'?FLOOR:null;
 function buildLevels(){const L=lvList();$('lvRow').classList.toggle('hidden',!L);if(!L)return;
  $('lvRow').innerHTML=L.map((l,i)=>{const st=P.stars[S.course+':'+l.id]||0,dn=S.mode==='train'?J.trained[l.id]:st;return `<button type="button" class="lv ${i===S.lv?'on':''}" data-i="${i}" aria-pressed="${i===S.lv}" title="${esc(l.t)}"><span class="z">${l.z}</span>${i+1}<small>${S.mode==='train'?(dn?'✓':''):'★'.repeat(st)}</small></button>`}).join('');
  $('lvRow').querySelectorAll('.lv').forEach(b=>b.onclick=()=>{S.lv=Number(b.dataset.i);ui.lv[S.mode]=S.lv;saveUI();startMode();goTop()})}
-function defFor(){if(S.mode==='train'||S.mode==='floor'){const L=lvList();S.lv=Math.min(L.length-1,Math.max(0,ui.lv[S.mode]||0));return L[S.lv]}
+function defFor(){if(S.tryK){const t=TRY[S.tryK];S.tryK=null;return {id:'try',t:'Card type: '+t[0],z:'🃏',kind:t[1][0],opt:t[1][1],n:3,video:'limiting'}}
+ if(S.mode==='train'||S.mode==='floor'){const L=lvList();S.lv=Math.min(L.length-1,Math.max(0,ui.lv[S.mode]||0));return L[S.lv]}
  if(S.mode==='daily'){const d=today(),seed=hashStr(d+S.course);return {id:'daily',t:'Daily Shift '+d,n:5,list:DAILY_SET.map((x,i)=>{const alt=Array.isArray(x[0])?x[(seed>>>(i+2))%x.length]:x;return {kind:alt[0],opt:alt[1],seed:seed+i*101}}),video:'limiting'}}
  if(S.mode==='check'){const miss=P.missed.filter(m=>m.course===S.course).slice(0,4),rest=shuf(CHECK_SET).slice(0,10-miss.length).map(([k,o])=>({kind:k,opt:o}));
   return {id:'check',t:'Skill Check',n:10,list:shuf([...miss.map(m=>Object.assign({again:true},m)),...rest]),video:'limiting'}}
@@ -742,7 +745,7 @@ function hud(){const d=S.def;$('hOrder').textContent=S.mode==='rush'?S.rush.orde
  else if(S.mode==='daily')g.innerHTML=`📅 Daily Shift<span class="gp">🔥 ${P.daily.streak} day${P.daily.streak===1?'':'s'}</span>`;
  else g.innerHTML=`📝 Skill Check${S.o&&S.o.again?' · 🔁 a missed order':''}<span class="gp">${S.results.filter(r=>r.clean).length} right so far</span>`}
 const ZONE_ART={part:'zone-recipe',mol:'zone-mole',gram:'zone-scale',yield:'zone-qc',left:'zone-leftover'};
-function zoneArt(){if(S.mode!=='floor'||S.oi!==0)return '';const L=lvList(),d=L&&L[S.lv];if(!d)return '';const k=d.art||ZONE_ART[d.kind];if(!k||(!d.art&&S.lv>0&&L[S.lv-1].kind===d.kind&&!L[S.lv-1].art))return '';return `<img class="zonecard" src="assets/${k}.webp" alt="" width="1024" height="576" onerror="this.remove()">`}
+function zoneArt(){if(S.mode!=='floor'||S.oi!==0||(S.def&&S.def.id==='try'))return '';const L=lvList(),d=L&&L[S.lv];if(!d)return '';const k=d.art||ZONE_ART[d.kind];if(!k||(!d.art&&S.lv>0&&L[S.lv-1].kind===d.kind&&!L[S.lv-1].art))return '';return `<img class="zonecard" src="assets/${k}.webp" alt="" width="1024" height="576" onerror="this.remove()">`}
 function renderTicket(){const o=S.o,st=o.steps[S.si];
  let h=`<div class="tkhead"><span>🧾 ${S.mode==='rush'?'Rush order':'Order '+(S.oi+1)+(S.def.n?' of '+S.def.n:'')}</span><span class="kt">${o.label}${o.again?' · 🔁 back for review':''}</span></div>${zoneArt()}<p class="prompt">${o.prompt}</p>`;
  if(S.si)h+=`<ul class="done">${o.steps.slice(0,S.si).map(s=>`<li>✓ ${s.short}: <b>${s.type==='pick'?fh(s.answer):esc(s.shown)}</b></li>`).join('')}</ul>`;
@@ -803,7 +806,7 @@ function levelDone(){S.phase='levelDone';const d=S.def,bad=S.levelMiss+S.levelSh
  if(S.mode==='check'){const right=S.results.filter(r=>r.clean).length;P.checkBest=Math.max(P.checkBest||0,right);saveP();
   h=`<div class="summary"><div class="stars">${right}/10</div><p><b>Skill Check done.</b> ${right>=8?'Test ready! 🎉':right>=5?'Getting there. Fix the misses below.':'Go back to Factory Floor for practice.'}</p>
   <table>${S.results.map((r,i)=>`<tr><td>${i+1}</td><td>${r.o.label}</td><td>${txtOf(r.o.B.e?eqHtml(r.o.B.e):'')}</td><td>${r.clean?'✅':'🔁 comes back'}</td></tr>`).join('')}</table></div>`;nextTxt='New Skill Check ↻'}
- else{const key=S.course+':'+d.id;if(S.mode==='train')J.trained[d.id]=1;else{P.stars[key]=Math.max(P.stars[key]||0,stars);if(stars===3)J.three++}
+ else{const key=S.course+':'+d.id;if(S.mode==='train')J.trained[d.id]=1;else if(d.id!=='try'){P.stars[key]=Math.max(P.stars[key]||0,stars);if(stars===3)J.three++}
   if(S.mode==='daily'){const t=today(),y=new Date(Date.now()-864e5),ys=y.getFullYear()+'-'+String(y.getMonth()+1).padStart(2,'0')+'-'+String(y.getDate()).padStart(2,'0');if(P.daily.last!==t){P.daily.streak=P.daily.last===ys?P.daily.streak+1:1;P.daily.last=t}}
   saveP();badgeCheck();const L=lvList(),more=L&&S.lv+1<L.length;
   h=`<div class="summary">${ART('por-rhea-cheer','cheer','Rhea cheering')}<div class="stars">${S.mode==='train'?'🎓':'★'.repeat(stars)+'☆'.repeat(3-stars)}</div><p><b>${S.mode==='train'?'Lesson done!':S.mode==='daily'?'Shift done! See you tomorrow.':'Level done!'}</b> ${bad===0?'A clean run: no misses.':bad+' miss'+(bad>1?'es':'')+' or shown answers.'+(S.mode!=='train'?' Missed orders come back for review a few orders later and in the 📝 Skill Check.':'')}</p>${S.mode==='floor'&&ZONES.find(z=>z[0]===S.def.kind)?'<div class="mast sumMast">'+mastRow(ZONES.find(z=>z[0]===S.def.kind))+'</div>':''}</div>`;
@@ -859,7 +862,7 @@ document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return
  if(S.phase==='step'&&st&&st.type==='pick'&&(e.key==='1'||e.key==='2'||e.key==='a'||e.key==='b')){choosePick(st.choices[(e.key==='2'||e.key==='b')?1:0]);return}
  if(e.key==='Enter'&&!/^(BUTTON|SUMMARY|A)$/.test(t)){e.preventDefault();S.phase==='step'?$('checkBtn').click():$('nextBottom').click()}});
 /* deep links: ?course=1A|3A&mode=train|floor|daily|rush|check&level=N */
-{const c=(params.get('course')||'').toUpperCase(),m=params.get('mode'),l=Number(params.get('level'));if(COURSES.includes(c))S.course=c;if(MODES.some(x=>x.id===m))S.mode=m;if(l>=1&&(S.mode==='train'||S.mode==='floor'))ui.lv[S.mode]=l-1}
+{const c=(params.get('course')||'').toUpperCase(),m=params.get('mode'),l=Number(params.get('level'));if(COURSES.includes(c))S.course=c;if(MODES.some(x=>x.id===m))S.mode=m;if(l>=1&&(S.mode==='train'||S.mode==='floor'))ui.lv[S.mode]=l-1;const tk=params.get('try');if(TRY[tk]){S.mode='floor';S.tryK=tk}}
 /* Self-audit: audit() in the console builds n orders of every kind and checks them (tools/check.js does much more) */
 function audit(n=100){const bad=[];for(const[k,o]of[...MIX,['part',{guided:true,left:true}],['gram',{guided:true}],['left',{guided:true}]])for(const c of COURSES)for(let i=0;i<n;i++){try{const q=makeOrder(k,Object.assign({},o,{course:c}));q.steps.forEach(s=>{if(!s.hints||!s.why)bad.push(k+': missing hint/why');if(s.type==='num'&&s.sf&&sfCount(fmtC(s.answer,s.sf))!==s.sf)bad.push(k+': shown answer fails sig figs')})}catch(e){bad.push(k+': '+e.message)}}return bad.length?bad.slice(0,30):'OK'}
 FX.init();buildModes();buildCourses();renderJ();startMode();
