@@ -37,9 +37,10 @@ console.log('1. Data vs Stoichiometry Quest, formulas, balance');
   const grab = name => { const i = st.indexOf('const ' + name + '='); const j = st.indexOf(';\n', i); return new Function('return ' + st.slice(i + name.length + 7, j))(); };
   const masses = grab('masses'), formulas = grab('formulas'), eqs = grab('eqs');
   for (const [e, m] of Object.entries(K.MASSES)) ok(masses[e] === m, 'atomic mass ' + e + ' ' + m + ' vs stoichiometry ' + masses[e]);
-  for (const [f, a] of Object.entries(K.FORMULAS)) { ok(JSON.stringify(formulas[f]) === JSON.stringify(a), 'formula ' + f + ' differs from stoichiometry'); ok(JSON.stringify(atoms(f)) === JSON.stringify(a), 'formula ' + f + ' atom list does not match its name'); }
+  for (const [f, a] of Object.entries(K.FORMULAS)) { if (formulas[f]) ok(JSON.stringify(formulas[f]) === JSON.stringify(a), 'formula ' + f + ' differs from stoichiometry'); else ok(K.EQS.some(e => e.own && [...e.lhs, ...e.rhs].some(x => x[0] === f)), 'formula ' + f + ' is in neither Stoichiometry Quest nor this game\'s own reactions'); ok(JSON.stringify(atoms(f)) === JSON.stringify(a), 'formula ' + f + ' atom list does not match its name'); }
   for (const e of K.EQS) {
     const s = eqs.find(x => x.name === e.name);
+    if (e.own) ok(!s, 'own equation ' + e.name + ' is also in Stoichiometry Quest: drop own and copy it'); else
     ok(s && JSON.stringify(s.lhs) === JSON.stringify(e.lhs) && JSON.stringify(s.rhs) === JSON.stringify(e.rhs), 'equation ' + e.name + ' differs from stoichiometry');
     const side = a => { const o = {}; for (const [f, n] of a) for (const [el, k] of Object.entries(atoms(f))) o[el] = (o[el] || 0) + k * n; return JSON.stringify(Object.keys(o).sort().map(k => [k, o[k]])); };
     ok(side(e.lhs) === side(e.rhs), 'equation not balanced: ' + e.name);
@@ -101,7 +102,18 @@ function checkOrder(o, tag) {
     ok(close(st('theory').answer, th1) && close(th1, th2), tag + ': back theoretical');
     ok(close(st('actual').answer, th1 * pct / 100), tag + ': back actual yield'); ok(st('actual').answer < st('theory').answer, tag + ': actual below theoretical'); return;
   }
+  if (o.kind === 'yield' && o.opt.v === 'need') {
+    const m = r.t.match(/needs (\d+(?:\.\d+)?) g (\S+) in the crate\. This line runs at (\d+(?:\.\d+)?)% yield/), act = Number(m[1]), P = m[2], pct = Number(m[3]);
+    const R = r.lhs.map(x => x[0]).find(f => !new RegExp('plenty of ' + f + '\\.').test(r.t)), th = act / (pct / 100);
+    ok(close(st('theory').answer, th), tag + ': need theoretical ' + st('theory').answer + ' vs ' + th); ok(st('theory').answer > act, tag + ': aim higher than the actual');
+    const need1 = th / molar(P) * coef(r, R) / coef(r, P) * molar(R);                       // way 1: grams P → mol P → mol R → g R
+    const need2 = (act / molar(P)) / (pct / 100) * (coef(r, R) / coef(r, P)) * molar(R);    // way 2: moles first, then scale up for the yield
+    ok(close(st('need').answer, need1) && close(need1, need2), tag + ': grams to load ' + st('need').answer + ' vs ' + need1);
+    ok(sfOf(m[1]) === 3 && sfOf(m[3]) === 3, tag + ': need givens sig figs'); ok(st('need').sf === 3 && st('theory').sf === 3, tag + ': need answers carry 3 sig figs'); return;
+  }
   const S = solveTwo(o);
+  const act = st('actual');
+  if (act) { const pc = Number(r.t.match(/at (\d+(?:\.\d+)?)% yield/)[1]); ok(close(act.answer, S.th1 * pc / 100), tag + ': actual yield ' + act.answer + ' vs ' + S.th1 * pc / 100); ok(act.answer < S.th1, tag + ': actual below theoretical'); ok(act.sf === 3, tag + ': actual sig figs'); }
   ok(S.lim1 === S.lim2, tag + ': the two ways disagree on the limiting reactant (' + S.lim1 + ' vs ' + S.lim2 + ')');
   ok(close(S.th1, S.th2), tag + ': the two ways disagree on the theoretical yield');
   ok(st('lim').answer === S.lim1, tag + ': game says ' + st('lim').answer + ' is limiting, check says ' + S.lim1);
@@ -121,6 +133,12 @@ function checkOrder(o, tag) {
       ok(close(left.answer, want, 1e-9), tag + ': leftover ' + left.answer + ' vs ' + want);
       ok(left.sf === sfOf(want.toFixed(dp)), tag + ': leftover sig figs ' + left.sf + ' vs ' + sfOf(want.toFixed(dp)) + ' (fewest decimal places)'); }
   }
+  const more = st('more');
+  if (more) { const lf = left.answer, ms = Math.min(3, left.sf);
+    const m1 = lf / molar(S.ex) * coef(S.r, S.lim1) / coef(S.r, S.ex) * molar(S.lim1);                       // way 1: chain from the leftover
+    const m2 = (S.start.v - S.used) / S.used * Number(S.r.bins[S.lim1].v) * (lf / (S.start.v - S.used));   // way 2: the same proportion as the first run
+    ok(close(more.answer, m1) && close(m1, m2, 1e-6), tag + ': top-up ' + more.answer + ' vs ' + m1 + ' / ' + m2);
+    ok(more.sf === ms, tag + ': top-up sig figs ' + more.sf + ' vs ' + ms); ok(sfOf(K.fmtC(more.answer, more.sf)) === ms, tag + ': top-up shown sig figs'); }
   const pct = st('pct');
   if (pct) { const m = plainText(pct.q).match(/with (\d+(?:\.\d+)?) g/); const act = Number(m[1]); ok(close(pct.answer, act / S.th1 * 100), tag + ': % yield'); ok(act < S.th1, tag + ': actual below theoretical'); ok(sfOf(m[1]) === 3, tag + ': actual yield sig figs'); }
   if (prod && S.u !== 'n') ok(prod.sf === 3, tag + ': theoretical yield should carry 3 sig figs');
@@ -128,7 +146,7 @@ function checkOrder(o, tag) {
 
 console.log('2–6. Orders re-solved two ways, sig figs, traps, display, same seed');
 const KINDS = [['part', {}], ['part', { trap: true }], ['part', { left: true }], ['part', { guided: true, left: true }], ['mol', {}], ['mol', { trap: true }], ['mol', { left: true }], ['mol', { guided: true, left: true }],
-  ['gram', {}], ['gram', { trap: true }], ['gram', { guided: true }], ['left', {}], ['left', { guided: true }], ['yield', { v: 'pct' }], ['yield', { v: 'back' }], ['yield', { v: 'full' }], ['yield', { v: 'full', guided: true }]];
+  ['gram', {}], ['gram', { trap: true }], ['gram', { guided: true }], ['left', {}], ['left', { guided: true }], ['yield', { v: 'pct' }], ['yield', { v: 'back' }], ['yield', { v: 'full' }], ['yield', { v: 'full', guided: true }], ['yield', { v: 'two' }], ['yield', { v: 'need' }], ['left', { more: true }]];
 const stats = {};
 for (const [kind, opt] of KINDS) for (const course of ['1A', '3A']) {
   const tag0 = kind + JSON.stringify(opt) + course; let trapHits = 0, eqSeen = new Set();

@@ -124,6 +124,7 @@ button{-webkit-user-select:none;user-select:none;touch-action:manipulation}
 .side>.body{padding:6px 16px 14px}
 #refPanel>summary{background:linear-gradient(120deg,#f2ecff,#eaf5ff)}#videoPanel>summary{background:linear-gradient(120deg,#fff1e6,#fdeef2)}#journey>summary{background:linear-gradient(120deg,#fff8e6,#eef6ff)}
 .refcard{background:#fff;border:1px solid #e6e0d2;border-left:5px solid #82afd2;border-radius:12px;padding:7px 10px;font-size:13.5px;margin-bottom:7px}
+.mast{display:grid;gap:7px;margin:12px 0 4px}.mast h4{margin:0;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#5b6675}.mrow{display:grid;grid-template-columns:1fr 92px 40px;gap:8px;align-items:center;font-size:13.5px;font-weight:700}.mbar{height:10px;border-radius:6px;background:#e9edf2;overflow:hidden}.mbar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#f2a65a,#7cc47a);transition:width .5s}.mrow small{color:#5b6675;font-weight:800;text-align:right}.sumMast{max-width:320px;margin:8px auto 0}
 .xprow{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;font-weight:800;font-size:14px}
 .track{height:12px;background:#ece5d6;border-radius:99px;overflow:hidden}.fill{height:100%;width:0;background:linear-gradient(90deg,#8fd8c8,#f7c968);transition:width .3s}
 .badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-top:10px}
@@ -187,6 +188,7 @@ button{-webkit-user-select:none;user-select:none;touch-action:manipulation}
 <details class="card side" id="refPanel"><summary>🧠 Reference</summary><div class="body" id="refBody"></div></details>
 <details class="card side" id="journey"><summary>🧭 Chemistry Journey <span class="badge" id="jChip" style="margin-left:auto;margin-right:6px">Level 1</span></summary><div class="body">
  <div class="xprow"><span id="lvl">Level 1</span><div class="track"><div class="fill" id="xpFill"></div></div><span id="xpTxt">0 / 100 XP</span></div>
+ <div class="mast" id="mast" aria-label="Mastery by skill"></div>
  <div class="badges" id="badges"></div><button class="dd-btn-quiet" id="resetBtn" style="margin-top:10px">Reset progress</button></div></details>
 <details class="card side" id="videoPanel"><summary>🎥 Learn with Dr. Dan</summary><div class="body"><div class="vidcard" id="vidCard"></div><div class="vwrap"><iframe id="player" title="Dr. Dan video" loading="lazy" allow="encrypted-media; picture-in-picture; web-share" allowfullscreen></iframe></div></div></details>
 </div></div>
@@ -196,7 +198,9 @@ button{-webkit-user-select:none;user-select:none;touch-action:manipulation}
 /* ===== Chemistry data: copied from Stoichiometry Quest (stoichiometry/index.html: masses, formulas, eqs).
    Yellow Sheet atomic masses. tools/check.js compares these with that file, so the two games never drift. ===== */
 const MASSES={H:'1.008',He:'4.003',Li:'6.94',Be:'9.012',B:'10.81',C:'12.011',N:'14.007',O:'15.999',F:'18.998',Ne:'20.180',Na:'22.99',Mg:'24.31',Al:'26.98',Si:'28.09',P:'30.97',S:'32.06',Cl:'35.45',Ar:'39.95',K:'39.10',Ca:'40.08',Ti:'47.88',Fe:'55.85',Cu:'63.55',Zn:'65.39',Br:'79.90',Kr:'83.80',I:'126.90',Xe:'131.29',Ag:'107.87'};
-const FORMULAS={H2:{H:2},O2:{O:2},H2O:{H:2,O:1},N2:{N:2},NH3:{N:1,H:3},CH4:{C:1,H:4},CO2:{C:1,O:2},Mg:{Mg:1},MgO:{Mg:1,O:1},HCl:{H:1,Cl:1},NaOH:{Na:1,O:1,H:1},NaCl:{Na:1,Cl:1},H2SO4:{H:2,S:1,O:4},Na2SO4:{Na:2,S:1,O:4},AgNO3:{Ag:1,N:1,O:3},AgCl:{Ag:1,Cl:1},NaNO3:{Na:1,N:1,O:3},CaCl2:{Ca:1,Cl:2},Na2CO3:{Na:2,C:1,O:3},CaCO3:{Ca:1,C:1,O:3},Zn:{Zn:1},ZnCl2:{Zn:1,Cl:2},Cl2:{Cl:2},Na:{Na:1},Fe:{Fe:1},Fe2O3:{Fe:2,O:3},Al:{Al:1},AlCl3:{Al:1,Cl:3},C3H8:{C:3,H:8}};
+const FORMULAS={H2:{H:2},O2:{O:2},H2O:{H:2,O:1},N2:{N:2},NH3:{N:1,H:3},CH4:{C:1,H:4},CO2:{C:1,O:2},Mg:{Mg:1},MgO:{Mg:1,O:1},HCl:{H:1,Cl:1},NaOH:{Na:1,O:1,H:1},NaCl:{Na:1,Cl:1},H2SO4:{H:2,S:1,O:4},Na2SO4:{Na:2,S:1,O:4},AgNO3:{Ag:1,N:1,O:3},AgCl:{Ag:1,Cl:1},NaNO3:{Na:1,N:1,O:3},CaCl2:{Ca:1,Cl:2},Na2CO3:{Na:2,C:1,O:3},CaCO3:{Ca:1,C:1,O:3},Zn:{Zn:1},ZnCl2:{Zn:1,Cl:2},Cl2:{Cl:2},Na:{Na:1},Fe:{Fe:1},Fe2O3:{Fe:2,O:3},Al:{Al:1},AlCl3:{Al:1,Cl:3},C3H8:{C:3,H:8},
+ /* added for this game's own reactions */
+ NO:{N:1,O:1},NO2:{N:1,O:2},SO2:{S:1,O:2},SO3:{S:1,O:3},CO:{C:1,O:1},Al2O3:{Al:2,O:3},Li:{Li:1},Li3N:{Li:3,N:1},TiCl4:{Ti:1,Cl:4},Ti:{Ti:1},MgCl2:{Mg:1,Cl:2},C2H5OH:{C:2,H:6,O:1},C6H12O6:{C:6,H:12,O:6}};
 /* two-reactant equations from Stoichiometry Quest's eqs list (same names, coefficients and order) */
 const EQS=[
  {name:'Water synthesis',lhs:[['H2',2],['O2',1]],rhs:[['H2O',2]]},
@@ -211,14 +215,26 @@ const EQS=[
  {name:'Sodium chloride synthesis',lhs:[['Na',2],['Cl2',1]],rhs:[['NaCl',2]]},
  {name:'Rusting iron',lhs:[['Fe',4],['O2',3]],rhs:[['Fe2O3',2]]},
  {name:'Aluminum chloride',lhs:[['Al',2],['Cl2',3]],rhs:[['AlCl3',2]]},
- {name:'Propane combustion',lhs:[['C3H8',1],['O2',5]],rhs:[['CO2',3],['H2O',4]]}];
+ {name:'Propane combustion',lhs:[['C3H8',1],['O2',5]],rhs:[['CO2',3],['H2O',4]]},
+ /* added for this game (not in Stoichiometry Quest): own:true */
+ {name:'Hydrogen chloride synthesis',lhs:[['H2',1],['Cl2',1]],rhs:[['HCl',2]],own:true},
+ {name:'Nitrogen dioxide',lhs:[['NO',2],['O2',1]],rhs:[['NO2',2]],own:true},
+ {name:'Sulfur trioxide',lhs:[['SO2',2],['O2',1]],rhs:[['SO3',2]],own:true},
+ {name:'Sodium and water',lhs:[['Na',2],['H2O',2]],rhs:[['NaOH',2],['H2',1]],own:true},
+ {name:'Iron ore and carbon monoxide',lhs:[['Fe2O3',1],['CO',3]],rhs:[['Fe',2],['CO2',3]],own:true},
+ {name:'Aluminum oxide',lhs:[['Al',4],['O2',3]],rhs:[['Al2O3',2]],own:true},
+ {name:'Lithium nitride',lhs:[['Li',6],['N2',1]],rhs:[['Li3N',2]],own:true},
+ {name:'Titanium from titanium(IV) chloride',lhs:[['TiCl4',1],['Mg',2]],rhs:[['Ti',1],['MgCl2',2]],own:true},
+ {name:'Ethanol combustion',lhs:[['C2H5OH',1],['O2',3]],rhs:[['CO2',2],['H2O',3]],own:true},
+ {name:'Glucose combustion',lhs:[['C6H12O6',1],['O2',6]],rhs:[['CO2',6],['H2O',6]],own:true},
+ {name:'Ammonia oxidation',lhs:[['NH3',4],['O2',5]],rhs:[['NO',4],['H2O',6]],own:true}];
 /* which equations each part of the factory uses. 3A stays on the friendlier ratios; 1A adds 4:3, 2:3 and 1:5 */
 const SETS={
- part3A:['Water synthesis','Ammonia synthesis','Methane combustion','Magnesium oxide','Sodium chloride synthesis','Zinc and acid'],
- partAll:['Water synthesis','Ammonia synthesis','Methane combustion','Magnesium oxide','Sodium chloride synthesis','Zinc and acid','Rusting iron','Aluminum chloride','Propane combustion'],
- easy:['Water synthesis','Ammonia synthesis','Methane combustion','Magnesium oxide','Acid neutralization','Sulfuric acid neutralization','Silver chloride precipitation','Calcium carbonate precipitation','Zinc and acid','Sodium chloride synthesis'],
+ part3A:['Water synthesis','Ammonia synthesis','Methane combustion','Magnesium oxide','Sodium chloride synthesis','Zinc and acid','Hydrogen chloride synthesis','Nitrogen dioxide','Sulfur trioxide'],
+ partAll:['Water synthesis','Ammonia synthesis','Methane combustion','Magnesium oxide','Sodium chloride synthesis','Zinc and acid','Rusting iron','Aluminum chloride','Propane combustion','Hydrogen chloride synthesis','Nitrogen dioxide','Sulfur trioxide','Lithium nitride','Ammonia oxidation','Iron ore and carbon monoxide'],
+ easy:['Water synthesis','Ammonia synthesis','Methane combustion','Magnesium oxide','Acid neutralization','Sulfuric acid neutralization','Silver chloride precipitation','Calcium carbonate precipitation','Zinc and acid','Sodium chloride synthesis','Hydrogen chloride synthesis','Nitrogen dioxide','Sulfur trioxide','Sodium and water','Iron ore and carbon monoxide'],
  all:EQS.map(e=>e.name)};
-const METALS=['Mg','Na','Fe','Al','Zn'],IONIC=['MgO','NaCl','ZnCl2','Fe2O3','AlCl3','NaOH','Na2SO4','AgNO3','AgCl','NaNO3','CaCl2','Na2CO3','CaCO3'];
+const METALS=['Mg','Na','Fe','Al','Zn','Li','Ti'],IONIC=['MgO','NaCl','ZnCl2','Fe2O3','AlCl3','NaOH','Na2SO4','AgNO3','AgCl','NaNO3','CaCl2','Na2CO3','CaCO3','Al2O3','Li3N','MgCl2'];
 const word=(f,n)=>(METALS.includes(f)?'atom':IONIC.includes(f)?'formula unit':'molecule')+(n===1?'':'s');
 
 /* ===== small helpers (no DOM) ===== */
@@ -347,6 +363,25 @@ const BUILD={
     steps:[numStep('theory','Theoretical yield',`What is the theoretical yield of ${fh(P)}?`,th,3,'g '+subTxt(P),T1,['grams → moles → moles of product → grams of product.',chQ],ch),
      numStep('actual','Actual yield',`At ${fmtC(pct)}% yield, how many grams of ${fh(P)} really fill the crate?`,act,3,'g '+subTxt(P),T2,['actual = theoretical × % yield ÷ 100.',fmtC(th)+' g × '+frc(fmtC(pct),'100')+' = ?'],fmtC(th)+' g × '+frc(fmtC(pct),'100')+' = <b>'+fmtC(act)+' g '+fh(P)+'</b>')],
     sol:[ch,fmtC(th)+' g × '+frc(fmtC(pct),'100')+' = <b>'+fmtC(act)+' g '+fh(P)+'</b> (actual yield).'],vis:{cyc:4,tok:{[lim]:4*cL,[ex]:Math.min(18,4*B.cE+3)},crate:fmtC(act)+' g',pct,th:fmtC(th)+' g',left:'excess left'},video:'yield',method:'stoich.yield',answers:{theory:th,actual:act}}}
+  /* need (flipped): the crate must hold X g at Y% yield; how many grams of the limiting reactant go in? */
+  if(v==='need'){const B=base(r,'yield',opt),{e,P,cp,lim,ex,cL}=B;const act=p3(rr(r,3,80)),pct=p3(rr(r,60,95));if(!plain(fmtC(act))||!plain(fmtC(pct)))return null;
+   const th=act/(pct/100),thS=fmtC(th),need=th/mm(P)*cL/cp*mm(lim);if(!plain(thS)||!plain(fmtC(need))||need>400)return null;
+   const T1=[];addTrap(T1,act*pct/100,th,'shrink','The line loses some product, so you must <b>plan for more</b> than '+fmtC(act)+' g: theoretical = actual ÷ (% ÷ 100).');addTrap(T1,act/pct,th,'x100','Turn the percent into a decimal first ('+fmtC(pct)+'% = '+String(pct/100)+').');
+   const fac=[['1 mol '+fh(P),mmText(P)+' g '+fh(P)],[cL+' mol '+fh(lim),cp+' mol '+fh(P)],[mmText(lim)+' g '+fh(lim),'1 mol '+fh(lim)]];
+   const ch=chain(thS+' g '+fh(P),fac,'<b>'+fmtC(need)+' g '+fh(lim)+'</b>'),chQ=chain(thS+' g '+fh(P),fac,'?');
+   const T2=[];addTrap(T2,act/mm(P)*cL/cp*mm(lim),need,'noyield','You planned for exactly '+fmtC(act)+' g. At '+fmtC(pct)+'% yield the line has to aim for the <b>theoretical</b> amount, '+thS+' g.');
+   addTrap(T2,th/mm(P)*mm(lim),need,'ratio',`You forgot the <b>${RATIO(B,lim,P)}</b> mole ratio.`);addTrap(T2,th/mm(P)*cp/cL*mm(lim),need,'flip','The mole ratio is upside down: mol '+fh(lim)+' goes on top.');addTrap(T2,th/mm(P)*cL/cp,need,'moles','That is in <b>moles</b> of '+fh(lim)+'. Multiply by its molar mass.');
+   return {B,amt:{},unit:'g',givenTxt:{[lim]:'? g '+fh(lim),[ex]:'plenty of '+fh(ex)},
+    prompt:`Blueprint: <b>${eqHtml(e)}</b>. An order needs <b>${fmtC(act)} g ${fh(P)}</b> in the crate. This line runs at <b>${fmtC(pct)}% yield</b>, and bin ${lim===B.a?'B':'A'} has plenty of ${fh(ex)}.`,
+    steps:[numStep('theory','Theoretical yield to aim for',`To end up with ${fmtC(act)} g at ${fmtC(pct)}% yield, what theoretical yield of ${fh(P)} must the line aim for?`,th,3,'g '+subTxt(P),T1,['actual = theoretical × % ÷ 100, so theoretical = actual ÷ (% ÷ 100). It must be <b>more</b> than '+fmtC(act)+' g.',fmtC(act)+' g ÷ '+String(pct/100)+' = ?'],fmtC(act)+' g ÷ '+String(pct/100)+' = <b>'+thS+' g '+fh(P)+'</b>'),
+     numStep('need','Grams to load',`How many grams of ${fh(lim)} must go into its bin?`,need,3,'g '+subTxt(lim),T2,['Work backward: grams of product → moles of product → moles of '+fh(lim)+' → grams of '+fh(lim)+'. Molar masses: '+mmSum(P)+'; '+mmSum(lim)+'.',chQ],ch)],
+    sol:[fmtC(act)+' g ÷ '+String(pct/100)+' = <b>'+thS+' g '+fh(P)+'</b> (theoretical yield to aim for).',ch],vis:{cyc:4,tok:{[lim]:4*cL,[ex]:Math.min(18,4*B.cE+3)},crate:fmtC(act)+' g',pct,th:thS+' g',left:'excess left'},video:'yield',method:'stoich.yield',answers:{theory:th,need}}}
+  /* two: two masses → limiting → theoretical yield → actual yield at Y% */
+  if(v==='two'){const o=gramLike(r,Object.assign({},opt),'gram');if(!o)return null;const th=o.answers.prod,pct=p3(rr(r,55,94)),act=th*pct/100,P=o.B.P;if(!plain(fmtC(act))||!plain(fmtC(pct)))return null;
+   const T=[];addTrap(T,th,act,'theory','That is the theoretical yield. The real run only makes '+fmtC(pct)+'% of it.');addTrap(T,o.fromEx*pct/100,act,'excess','You started from the <b>excess</b> reactant. Use the theoretical yield from the limiting reactant.');addTrap(T,th/(pct/100),act,'divide','The real run makes <b>less</b>: actual = theoretical × % ÷ 100 (don\'t divide).');addTrap(T,th*pct,act,'x100','Turn the percent into a decimal first ('+fmtC(pct)+'% = '+String(pct/100)+').');
+   o.prompt+=` This line runs at <b>${fmtC(pct)}% yield</b>.`;
+   o.steps.push(numStep('actual','Actual yield',`At ${fmtC(pct)}% yield, how many grams of ${fh(P)} really fill the crate?`,act,3,'g '+subTxt(P),T,['actual = theoretical × % yield ÷ 100. Use the theoretical yield from the <b>limiting</b> reactant.','your theoretical yield × '+frc(fmtC(pct),'100')+' = ?'],fmtC(th)+' g × '+frc(fmtC(pct),'100')+' = <b>'+fmtC(act)+' g '+fh(P)+'</b>'));
+   o.sol.push(fmtC(th)+' g × '+frc(fmtC(pct),'100')+' = <b>'+fmtC(act)+' g '+fh(P)+'</b> (actual yield).');o.vis.pct=pct;o.vis.th=o.vis.crate;o.vis.crate=fmtC(act)+' g';o.video='yield';o.method='stoich.yield';o.answers.actual=act;return o}
   /* full: two masses → limiting → theoretical → % yield from a short "real" run */
   const o=gramLike(r,Object.assign({},opt),'gram');if(!o)return null;const th=o.answers.prod,act=p3(th*rr(r,.6,.95));if(!plain(fmtC(act)))return null;const ans=act/th*100,P=o.B.P;
   const T=[];addTrap(T,th/act*100,ans,'flip','Upside down: % yield = actual ÷ theoretical × 100%.');addTrap(T,act/o.fromEx*100,ans,'excess','You used what the <b>excess</b> reactant could make. The theoretical yield comes from the limiting reactant.');addTrap(T,act/th,ans,'x100','Multiply by 100% for a percent.');
@@ -389,7 +424,13 @@ function gramLike(r,opt,kind){const B=base(r,kind==='left'?'gram':kind,opt),{e,a
    steps.push(numStep('used','Excess used up',`How many grams of ${fh(ex)} does the limiting reactant use up?`,used,3,'g '+subTxt(ex),T,['Chain from the limiting reactant to grams of the excess reactant.',chain(fmtC(gL)+' g '+fh(lim),uf,'?')],uc))}
   const T=[];addTrap(T,used,left,'used',`That is how much ${fh(ex)} was <b>used up</b>. Leftover = start − used.`);addTrap(T,gE+used,left,'added','Leftover = start − used: subtract, don\'t add.');addTrap(T,left/mm(ex),left,'moles','That is in moles. The question asks for grams.');addTrap(T,from[ex]-from[lim],left,'prodleft','That compares product amounts. Leftover is the excess <b>reactant</b>: start − used, in grams of '+fh(ex)+'.');
   steps.push(numStep('left','Leftover',`How many grams of the excess reactant, ${fh(ex)}, are left in its bin?`,left,sf,'g '+subTxt(ex),T,['Leftover = grams at the start − grams the limiting reactant uses up.',uc.replace(uS+' g '+fh(ex)+' used','? used')+', then '+fmtC(gE)+' g − used'],uc+'; '+fmtC(gE)+' − '+uS+' = <b>'+left.toFixed(dp)+' g '+fh(ex)+' left</b> (subtracting: keep the fewest decimal places).',{dp}));
-  out.sol.push('Leftover: '+uc+'; '+fmtC(gE)+' g − '+uS+' g = <b>'+left.toFixed(dp)+' g '+fh(ex)+'</b>.');out.answers.left=left;out.video='limiting'}
+  out.sol.push('Leftover: '+uc+'; '+fmtC(gE)+' g − '+uS+' g = <b>'+left.toFixed(dp)+' g '+fh(ex)+'</b>.');out.answers.left=left;out.video='limiting';
+  if(opt.more){const ms=Math.min(3,sf),more=left/mm(ex)*cL/cE*mm(lim),mS=fmtC(more,ms);if(!plain(mS)||sfC(mS)!==ms)return null;
+   const mf=[['1 mol '+fh(ex),mmText(ex)+' g '+fh(ex)],[cL+' mol '+fh(lim),cE+' mol '+fh(ex)],[mmText(lim)+' g '+fh(lim),'1 mol '+fh(lim)]];
+   const mc=chain(left.toFixed(dp)+' g '+fh(ex),mf,'<b>'+mS+' g '+fh(lim)+'</b>');
+   const T=[];addTrap(T,left/mm(ex)*mm(lim),more,'ratio',`You forgot the <b>${RATIO(B,lim,ex)}</b> mole ratio.`);addTrap(T,left/mm(ex)*cE/cL*mm(lim),more,'flip','The mole ratio is upside down: mol '+fh(lim)+' goes on top.');addTrap(T,left/mm(ex)*cL/cE,more,'moles','That is in <b>moles</b>. Multiply by the molar mass of '+fh(lim)+'.');addTrap(T,gE/mm(ex)*cL/cE*mm(lim),more,'start','Start from what is <b>left over</b> ('+left.toFixed(dp)+' g), not from everything in the bin.');addTrap(T,left,more,'same','Grams of '+fh(ex)+' don\'t match grams of '+fh(lim)+' one for one: go through moles and the ratio.');
+   steps.push(numStep('more','Top it up',`How many <b>more</b> grams of ${fh(lim)} would use up the leftover ${fh(ex)} exactly?`,more,ms,'g '+subTxt(lim),T,['Treat the leftover like a new order: grams of '+fh(ex)+' left → moles → moles of '+fh(lim)+' → grams of '+fh(lim)+'.',chain(left.toFixed(dp)+' g '+fh(ex),mf,'?')],mc+(ms<3?' (the leftover has '+ms+' sig figs, so the answer does too)':'')));
+   out.sol.push('Top it up: '+mc+'.');out.answers.more=more}}
  const kv=Math.max(2,Math.min(5,Math.floor(12/Math.max(cL,cE,cp)))),ratio=n[ex]/(nL*cE/cL);
  out.vis={cyc:kv,tok:{[lim]:kv*cL,[ex]:Math.min(18,Math.max(kv*cE+1,Math.round(kv*cE*ratio)))},crate:fmtC(ans)+' g',left:out.answers.left!=null?out.answers.left+' g left':'excess left'};
  return out}
@@ -413,7 +454,7 @@ const VIDEO_FOR={moleRatio:['fFGZdJ6F-e4',0,'What is Stoichiometry? Mole to Mole
  limiting:['7FP2lehyuRU',0,'Introduction to Limiting Reactants'],yield:['EcT5aqQzaYA',0,'How to Calculate Theoretical and Percent Yield']};
 const MODES=[
  {id:'train',title:'Factory Training',short:'6 lessons: watch one, then try',icon:'🎓',mb:'#e7f6e9',ma:'#7caf86',group:'Learn'},
- {id:'floor',title:'Factory Floor',short:'12 levels: particles → grams → % yield',icon:'🏭',mb:'#fff1d6',ma:'#d9a441',group:'Practice'},
+ {id:'floor',title:'Factory Floor',short:'15 levels: particles → grams → % yield',icon:'🏭',mb:'#fff1d6',ma:'#d9a441',group:'Practice'},
  {id:'daily',title:'Daily Shift',short:'📅 5 new orders every day',icon:'📅',mb:'#eef0fb',ma:'#8a93c9',group:'Practice'},
  {id:'rush',title:'Shift Rush',short:'Beat the clock. 3 strikes.',icon:'⏱️',mb:'#fde8ec',ma:'#d97a8f',group:'Test yourself'},
  {id:'check',title:'Skill Check',short:'10 orders like the test; 🔁 misses come back',icon:'📝',mb:'#e9f4fb',ma:'#5f9bc4',group:'Test yourself'}];
@@ -438,10 +479,14 @@ const FLOOR=[
  {id:'f9',t:'Quality Control 2: the full run',z:'🔍',kind:'yield',opt:{v:'full'},n:4,video:'yield'},
  {id:'f10',t:'Quality Control 3: work backward',z:'🔍',kind:'yield',opt:{v:'back'},n:4,video:'yield'},
  {id:'f11',t:'Leftover Bay',z:'📦',kind:'left',opt:{},n:4,video:'limiting'},
+ {id:'f13',t:'Quality Control 4: two bins at % yield',z:'🔍',kind:'yield',opt:{v:'two'},n:4,video:'yield'},
+ {id:'f14',t:'Order Desk: how much goes in?',z:'🔍',kind:'yield',opt:{v:'need'},n:4,video:'yield'},
+ {id:'f15',t:'Leftover Bay 2: top it up',z:'📦',kind:'left',opt:{more:true},n:4,video:'limiting'},
  {id:'f12',t:'Big Order (boss)',z:'👑',kind:'mix',opt:{},n:6,video:'limiting'}];
-const MIX=[['part',{}],['part',{left:true}],['mol',{}],['mol',{left:true}],['gram',{}],['gram',{trap:true}],['yield',{v:'full'}],['yield',{v:'back'}],['yield',{v:'pct'}],['left',{}]];
-const CHECK_SET=[['part',{trap:true}],['part',{left:true}],['mol',{}],['mol',{left:true}],['gram',{}],['gram',{trap:true}],['yield',{v:'full'}],['yield',{v:'back'}],['yield',{v:'pct'}],['left',{}]];
-const DAILY_SET=[['part',{trap:true}],['mol',{left:true}],['gram',{}],['yield',{v:'full'}],['left',{}]];
+const MIX=[['part',{}],['part',{left:true}],['mol',{}],['mol',{left:true}],['gram',{}],['gram',{trap:true}],['yield',{v:'full'}],['yield',{v:'back'}],['yield',{v:'pct'}],['left',{}],['yield',{v:'two'}],['yield',{v:'need'}],['left',{more:true}]];
+const CHECK_SET=[['part',{trap:true}],['part',{left:true}],['mol',{}],['mol',{left:true}],['gram',{}],['gram',{trap:true}],['yield',{v:'full'}],['yield',{v:'back'}],['yield',{v:'pct'}],['left',{}],['yield',{v:'two'}],['yield',{v:'need'}],['left',{more:true}]];
+/* five orders a day; a slot that lists choices takes a different one on different days */
+const DAILY_SET=[[['part',{trap:true}],['part',{left:true}]],['mol',{left:true}],[['gram',{}],['gram',{trap:true}]],[['yield',{v:'full'}],['yield',{v:'two'}],['yield',{v:'need'}],['yield',{v:'back'}]],[['left',{}],['left',{more:true}]]];
 const UPG={belt:{t:'🏎️ Faster belt',d:'The line runs faster.',cost:[20,40,70]},bin:{t:'🪣 Bigger bins',d:'Bigger, shinier bins (looks only).',cost:[15,35,60]},ot:{t:'⏰ Overtime',d:'+10 s in Shift Rush per level.',cost:[25,50,80]},paint:{t:'🎨 Paint job',d:'A new color for the press.',cost:[10,10,10,10]}};
 const PAINT=['#f2a65a','#5fb3e6','#7cc47a','#c58be0','#e46a6a'];
 const TOUR_STEPS=[['#coursePick','Pick your class first.'],
@@ -461,7 +506,7 @@ const CP=window.ChemParse||null,parseNum=t=>CP?CP.parseValue(t):Number(String(t)
 const txtOf=h=>String(h).replace(/<sub>(\d+)<\/sub>/g,(m,d)=>subTxt(d)).replace(/<[^>]+>/g,'');
 let ui={};try{ui=JSON.parse(localStorage.getItem(GAME_KEY+'-ui')||'{}')}catch(e){}ui.lv=ui.lv||{};
 const saveUI=()=>{try{localStorage.setItem(GAME_KEY+'-ui',JSON.stringify(ui))}catch(e){}};
-const pBlank=()=>({gears:0,upg:{belt:0,bin:0,ot:0,paint:0},paints:[0],stars:{},missed:[],daily:{last:'',streak:0},rushBest:0,checkBest:null});
+const pBlank=()=>({gears:0,upg:{belt:0,bin:0,ot:0,paint:0},paints:[0],stars:{},missed:[],daily:{last:'',streak:0},rushBest:0,checkBest:null,mast:{}});
 let P=pBlank();try{P=Object.assign(pBlank(),JSON.parse(localStorage.getItem(GAME_KEY+'-prog')||'{}'))}catch(e){}
 const saveP=()=>{try{localStorage.setItem(GAME_KEY+'-prog',JSON.stringify(P))}catch(e){}};
 const S={mode:MODES.some(m=>m.id===ui.mode)?ui.mode:'train',course:COURSES.includes(ui.course)?ui.course:COURSES[0],lv:0,def:null,oi:0,o:null,si:0,sel:null,phase:'',streak:0,results:[],levelMiss:0};
@@ -474,7 +519,7 @@ function snd(k){if(!ui.snd)return;try{AC=AC||new (window.AudioContext||window.we
  if(k==='ok'){tone(660,.12,0);tone(880,.16,.08)}else if(k==='bad'){tone(180,.22,0,'square')}else if(k==='clunk'){tone(110,.09,0,'triangle')}else if(k==='ding'){tone(988,.25,0);tone(1319,.3,.1)}else if(k==='win'){[523,659,784,1047].forEach((f,i)=>tone(f,.25,i*.09))}}catch(e){}}
 
 /* ---------- the factory canvas ---------- */
-const ATOM_COL={H:'#ffffff',O:'#e8554e',N:'#4a7fe0',C:'#4d4d4d',Cl:'#4cc25a',Na:'#a66be0',Mg:'#6fc24a',Ca:'#58b89a',Fe:'#d9822b',Zn:'#8fa0b8',Al:'#b9c0c8',S:'#f2cf3c',Ag:'#c3c8d0'};
+const ATOM_COL={H:'#ffffff',O:'#e8554e',N:'#4a7fe0',C:'#4d4d4d',Cl:'#4cc25a',Na:'#a66be0',Mg:'#6fc24a',Ca:'#58b89a',Fe:'#d9822b',Zn:'#8fa0b8',Al:'#b9c0c8',S:'#f2cf3c',Ag:'#c3c8d0',Li:'#c77dff',Ti:'#9aa4ae'};
 const OFFS={1:[[0,0]],2:[[-.55,0],[.55,0]],3:[[0,-.15],[-.8,.45],[.8,.45]],4:[[0,.05],[-.85,.5],[.85,.5],[0,-.9]],5:[[0,0],[-.9,0],[.9,0],[0,-.9],[0,.9]]};
 const FX={o:null,run:null,raf:0,end:false,sel:null,parts:[],mood:'idle',moodAt:0,endAt:0,lastF:0,vis0:true,img:{},
  init(){this.cv=$('fx');this.cx=this.cv.getContext('2d');this.bg=document.createElement('canvas');this.size();addEventListener('resize',()=>{clearTimeout(this.rt);this.rt=setTimeout(()=>this.size(),90)});
@@ -640,7 +685,12 @@ const BADGES=[['first','🌱 First Order','Finish an order',j=>j.orders>=1],['te
  ['grad','🎓 Trained','Finish all 6 lessons',j=>TRAIN.every(l=>j.trained[l.id])],['rush','⏱️ Rush Hour','200+ points in Shift Rush',()=>P.rushBest>=200],
  ['daily3','📅 Three-Day Shift','Daily Shift 3 days in a row',()=>P.daily.streak>=3],['all','🧭 Explorer','Play every mode',j=>MODES.every(m=>j.modes[m.id])]];
 function saveJ(){try{localStorage.setItem(JK,JSON.stringify(J))}catch(e){}}
-function renderJ(){const l=Math.floor(J.xp/100)+1,i=J.xp%100;$('jChip').textContent=`Level ${l} • ${J.xp} XP`;$('lvl').textContent='Level '+l;$('xpFill').style.width=i+'%';$('xpTxt').textContent=i+' / 100 XP';
+/* mastery: the share of clean orders among the last 10 of each kind (needs 6 to fill the bar) */
+const ZONES=[['part','🧩','Recipe Room: particles'],['mol','🧪','Mole Floor: moles'],['gram','⚖️','Scale Room: grams'],['yield','🔍','Quality Control: % yield'],['left','📦','Leftover Bay: excess']];
+const mastPct=k=>{const a=(P.mast||{})[k]||[];return a.length?Math.round(a.reduce((x,y)=>x+y,0)/Math.max(6,a.length)*100):null};
+const mastRow=([k,ic,t])=>{const m=mastPct(k);return `<div class="mrow"><span>${ic} ${t}</span><span class="mbar" role="img" aria-label="${t}: ${m==null?'not started':m+'% mastered'}"><i style="width:${m||0}%"></i></span><small>${m==null?'new':m===100?'★':m+'%'}</small></div>`};
+function renderMast(){const el=$('mast');if(el)el.innerHTML='<h4>Mastery</h4>'+ZONES.map(mastRow).join('')}
+function renderJ(){renderMast();const l=Math.floor(J.xp/100)+1,i=J.xp%100;$('jChip').textContent=`Level ${l} • ${J.xp} XP`;$('lvl').textContent='Level '+l;$('xpFill').style.width=i+'%';$('xpTxt').textContent=i+' / 100 XP';
  $('badges').innerHTML=BADGES.map(([id,t,d])=>`<div class="bdg ${J.badges[id]?'got':''}"><b>${t}</b>${d}</div>`).join('')}
 function badgeCheck(){BADGES.forEach(([id,t,,ok])=>{if(!J.badges[id]&&ok(J)){J.badges[id]=1;toast('Badge earned: '+t)}});saveJ();renderJ()}
 function award(clean){const before=Math.floor(J.xp/100);J.orders++;J.modes[S.mode]=1;if(clean){J.xp+=10+Math.min(S.streak,5)*2;J.correct++;J.best=Math.max(J.best,S.streak)}else J.xp+=3;
@@ -661,18 +711,25 @@ function buildLevels(){const L=lvList();$('lvRow').classList.toggle('hidden',!L)
  $('lvRow').innerHTML=L.map((l,i)=>{const st=P.stars[S.course+':'+l.id]||0,dn=S.mode==='train'?J.trained[l.id]:st;return `<button type="button" class="lv ${i===S.lv?'on':''}" data-i="${i}" aria-pressed="${i===S.lv}" title="${esc(l.t)}"><span class="z">${l.z}</span>${i+1}<small>${S.mode==='train'?(dn?'✓':''):'★'.repeat(st)}</small></button>`}).join('');
  $('lvRow').querySelectorAll('.lv').forEach(b=>b.onclick=()=>{S.lv=Number(b.dataset.i);ui.lv[S.mode]=S.lv;saveUI();startMode();goTop()})}
 function defFor(){if(S.mode==='train'||S.mode==='floor'){const L=lvList();S.lv=Math.min(L.length-1,Math.max(0,ui.lv[S.mode]||0));return L[S.lv]}
- if(S.mode==='daily'){const d=today(),seed=hashStr(d+S.course);return {id:'daily',t:'Daily Shift '+d,n:5,list:DAILY_SET.map(([k,o],i)=>({kind:k,opt:o,seed:seed+i*101})),video:'limiting'}}
+ if(S.mode==='daily'){const d=today(),seed=hashStr(d+S.course);return {id:'daily',t:'Daily Shift '+d,n:5,list:DAILY_SET.map((x,i)=>{const alt=Array.isArray(x[0])?x[(seed>>>(i+2))%x.length]:x;return {kind:alt[0],opt:alt[1],seed:seed+i*101}}),video:'limiting'}}
  if(S.mode==='check'){const miss=P.missed.filter(m=>m.course===S.course).slice(0,4),rest=shuf(CHECK_SET).slice(0,10-miss.length).map(([k,o])=>({kind:k,opt:o}));
   return {id:'check',t:'Skill Check',n:10,list:shuf([...miss.map(m=>Object.assign({again:true},m)),...rest]),video:'limiting'}}
  return {id:'rush',t:'Shift Rush',n:0,video:'limiting'}}
 function specAt(i){const d=S.def;if(d.list)return d.list[i];if(d.kind==='mix'||S.mode==='rush'){const[k,o]=pick(MIX);return{kind:k,opt:o}}return{kind:d.kind,opt:d.opt}}
-function startMode(){clearInterval(S.timer);$('ov').classList.add('hidden');S.def=defFor();S.oi=0;S.results=[];S.levelMiss=0;S.levelShown=0;S.missedThisRun=[];
+function startMode(){clearInterval(S.timer);$('ov').classList.add('hidden');S.def=defFor();S.oi=0;S.reviewDone=false;S.results=[];S.levelMiss=0;S.levelShown=0;S.missedThisRun=[];
  $('modeTitle').textContent=MODES.find(m=>m.id===S.mode).title;buildLevels();
  if(S.mode==='rush'){S.rush={end:Date.now()+(120+10*(P.upg.ot||0))*1000,strikes:0,score:0,orders:0};S.timer=setInterval(rushTick,250)}
  if(S.mode==='train')return intro();newOrder()}
 
 /* ---------- one order ---------- */
-function newOrder(){const sp=specAt(S.oi),opt=Object.assign({},sp.opt,{course:S.course});let o;try{o=makeOrder(sp.kind,opt,sp.seed)}catch(e){o=makeOrder('gram',{course:S.course})}
+/* the last reactions used, so a run of orders doesn't repeat one */
+const RECENT=[];
+function newOrder(){let sp=specAt(S.oi);
+ /* spaced review: on the Factory Floor, one missed order that is due (4+ orders after the miss) comes back per level */
+ if(S.mode==='floor'&&S.oi>0&&!S.reviewDone){const m=P.missed.find(m=>m.course===S.course&&(m.due==null||m.due<=J.orders));if(m){S.reviewDone=true;sp={kind:m.kind,opt:m.opt,seed:m.seed,again:true}}}
+ const opt=Object.assign({},sp.opt,{course:S.course});let o;
+ try{if(sp.seed!=null)o=makeOrder(sp.kind,opt,sp.seed);else{for(let k=0;k<12;k++){const c=makeOrder(sp.kind,opt);if(!o)o=c;if(!RECENT.includes(c.B.e.name)){o=c;break}}}}catch(e){o=makeOrder('gram',{course:S.course})}
+ RECENT.push(o.B.e.name);if(RECENT.length>5)RECENT.shift();
  o.again=!!sp.again;S.o=o;S.si=0;S.sel=null;S.stepMissed=false;S.orderMiss=0;S.orderShown=0;S.firstSlip='';S.hintN=0;S.phase='step';S.t0=Date.now();
  FX.setOrder(o);renderBP();renderTicket();$('hintBox').className='hintbox';fb('','');$('btnRow').classList.remove('hidden');$('nextBottom').classList.add('hidden');video();renderRef();hud()}
 function renderBP(){const o=S.o,e=o.B.e,V=FX.vis();$('bp').innerHTML=`📐 Blueprint: ${eqHtml(e)}<small>Each stamp of the press uses ${e.lhs.map(([f,n])=>n+' '+fh(f)).join(' + ')} and makes ${e.rhs.map(([f,n])=>n+' '+fh(f)).join(' + ')}.</small>`;
@@ -686,7 +743,7 @@ function hud(){const d=S.def;$('hOrder').textContent=S.mode==='rush'?S.rush.orde
 const ZONE_ART={part:'zone-recipe',mol:'zone-mole',gram:'zone-scale',yield:'zone-qc',left:'zone-leftover'};
 function zoneArt(){if(S.mode!=='floor'||S.oi!==0)return '';const L=lvList(),d=L&&L[S.lv];if(!d||!ZONE_ART[d.kind]||(S.lv>0&&L[S.lv-1].kind===d.kind))return '';return `<img class="zonecard" src="assets/${ZONE_ART[d.kind]}.webp" alt="" width="1024" height="576" onerror="this.remove()">`}
 function renderTicket(){const o=S.o,st=o.steps[S.si];
- let h=`<div class="tkhead"><span>🧾 ${S.mode==='rush'?'Rush order':'Order '+(S.oi+1)+(S.def.n?' of '+S.def.n:'')}</span><span class="kt">${o.label}${o.again?' · 🔁':''}</span></div>${zoneArt()}<p class="prompt">${o.prompt}</p>`;
+ let h=`<div class="tkhead"><span>🧾 ${S.mode==='rush'?'Rush order':'Order '+(S.oi+1)+(S.def.n?' of '+S.def.n:'')}</span><span class="kt">${o.label}${o.again?' · 🔁 back for review':''}</span></div>${zoneArt()}<p class="prompt">${o.prompt}</p>`;
  if(S.si)h+=`<ul class="done">${o.steps.slice(0,S.si).map(s=>`<li>✓ ${s.short}: <b>${s.type==='pick'?fh(s.answer):esc(s.shown)}</b></li>`).join('')}</ul>`;
  if(st&&S.phase==='step'){h+=`<p class="sq">${st.q}</p>`;
   if(st.type==='pick')h+=`<div class="picks">${st.choices.map((f,i)=>`<button type="button" class="opt ${S.sel===f?'sel':''}" data-k="${f}" aria-pressed="${S.sel===f}"><span class="L" style="background:${i?'#b07a1c':'#2f7fbf'}">${i?'B':'A'}</span>${fh(f)}</button>`).join('')}</div><p class="tip">Tap a bin in the factory or a button here.</p>`;
@@ -713,7 +770,9 @@ function stepRight(assisted){const st=S.o.steps[S.si];if(!assisted&&!S.stepMisse
  orderDone(st,assisted)}
 function orderDone(st,assisted){const o=S.o,clean=!S.orderMiss&&!S.orderShown;FX.setMood(clean?'cheer':'idle');S.phase='ready';if(clean){S.streak++;gears(5)}
  ddLog(clean,S.firstSlip||'other');award(clean);
- if(!clean&&S.mode!=='check'&&S.mode!=='train')addMissed(o);if(S.mode==='check'&&o.again&&clean)P.missed=P.missed.filter(m=>m.seed!==o.seed);saveP();
+ if(S.mode!=='train'){P.mast=P.mast||{};P.mast[o.kind]=(P.mast[o.kind]||[]).concat(clean?1:0).slice(-10)}
+ if(o.again){if(clean)P.missed=P.missed.filter(m=>!(m.seed===o.seed&&m.kind===o.kind));else{const m=P.missed.find(m=>m.seed===o.seed&&m.kind===o.kind);if(m)m.due=J.orders+4}}
+ else if(!clean&&S.mode!=='check'&&S.mode!=='train')addMissed(o);saveP();renderMast();
  S.results.push({o,clean});if(S.mode==='rush')S.rush.orders++;
  const card=window.ddMethod&&ddMethod.has&&ddMethod.has(o.method)?ddMethod.html(o.method):'';
  fb('good',`${clean?'✅ <b>Order complete!</b> ⚙ +5 bonus.':assisted?'👀 Here it is.':'✅ <b>Order complete.</b>'} ${st.why}<ol class="sol">${o.sol.map(x=>`<li>${x}</li>`).join('')}</ol>${card}<button class="linkbtn" onclick="openVideo()">🎥 Watch Dr. Dan explain it</button>`);
@@ -722,7 +781,7 @@ function orderDone(st,assisted){const o=S.o,clean=!S.orderMiss&&!S.orderShown;FX
 function runLine(){S.phase='running';const nb=$('nextBottom');nb.disabled=true;nb.textContent='Running… (tap the factory to skip)';
  FX.play(()=>{S.phase='ran';snd('ding');const last=S.def.n&&S.oi+1>=S.def.n;nb.disabled=false;nb.textContent=last?'Finish ✓':S.mode==='rush'?'Next rush order →':'Next order →';sr('The line ran. '+txtOf(S.o.vis&&S.o.vis.crate||''));
   if(S.mode==='rush'){if(Date.now()<S.rush.end&&S.rush.strikes<3)setTimeout(()=>{if(S.phase==='ran'&&S.mode==='rush'){S.oi++;newOrder()}},500)}})}
-function addMissed(o){if(P.missed.some(m=>m.seed===o.seed&&m.kind===o.kind))return;P.missed.unshift({kind:o.kind,opt:Object.assign({},o.opt,{guided:false,course:undefined}),seed:o.seed,course:S.course});P.missed=P.missed.slice(0,20)}
+function addMissed(o){if(P.missed.some(m=>m.seed===o.seed&&m.kind===o.kind))return;P.missed.unshift({kind:o.kind,opt:Object.assign({},o.opt,{guided:false,course:undefined}),seed:o.seed,course:S.course,due:J.orders+4});P.missed=P.missed.slice(0,20)}
 function advance(){if(S.def.n&&S.oi+1>=S.def.n)return levelDone();S.oi++;newOrder();goTop()}
 function hint(){if(S.phase!=='step')return;const st=S.o.steps[S.si],i=Math.min(S.hintN,st.hints.length-1);S.hintN++;
  $('hintBox').innerHTML='💡 '+st.hints[i]+(S.hintN<st.hints.length?' <button class="linkbtn" onclick="hint()">More help</button>':'')+(VIDEO_FOR[S.o.video]?` <button class="linkbtn" onclick="openVideo()">🎥 Watch Dr. Dan</button>`:'');$('hintBox').className='hintbox on';
@@ -746,7 +805,7 @@ function levelDone(){S.phase='levelDone';const d=S.def,bad=S.levelMiss+S.levelSh
  else{const key=S.course+':'+d.id;if(S.mode==='train')J.trained[d.id]=1;else{P.stars[key]=Math.max(P.stars[key]||0,stars);if(stars===3)J.three++}
   if(S.mode==='daily'){const t=today(),y=new Date(Date.now()-864e5),ys=y.getFullYear()+'-'+String(y.getMonth()+1).padStart(2,'0')+'-'+String(y.getDate()).padStart(2,'0');if(P.daily.last!==t){P.daily.streak=P.daily.last===ys?P.daily.streak+1:1;P.daily.last=t}}
   saveP();badgeCheck();const L=lvList(),more=L&&S.lv+1<L.length;
-  h=`<div class="summary">${ART('por-rhea-cheer','cheer','Rhea cheering')}<div class="stars">${S.mode==='train'?'🎓':'★'.repeat(stars)+'☆'.repeat(3-stars)}</div><p><b>${S.mode==='train'?'Lesson done!':S.mode==='daily'?'Shift done! See you tomorrow.':'Level done!'}</b> ${bad===0?'A clean run: no misses.':bad+' miss'+(bad>1?'es':'')+' or shown answers.'+(S.mode!=='train'?' Missed orders come back in the 📝 Skill Check.':'')}</p></div>`;
+  h=`<div class="summary">${ART('por-rhea-cheer','cheer','Rhea cheering')}<div class="stars">${S.mode==='train'?'🎓':'★'.repeat(stars)+'☆'.repeat(3-stars)}</div><p><b>${S.mode==='train'?'Lesson done!':S.mode==='daily'?'Shift done! See you tomorrow.':'Level done!'}</b> ${bad===0?'A clean run: no misses.':bad+' miss'+(bad>1?'es':'')+' or shown answers.'+(S.mode!=='train'?' Missed orders come back for review a few orders later and in the 📝 Skill Check.':'')}</p>${S.mode==='floor'&&ZONES.find(z=>z[0]===S.def.kind)?'<div class="mast sumMast">'+mastRow(ZONES.find(z=>z[0]===S.def.kind))+'</div>':''}</div>`;
   if(more)nextTxt=(S.mode==='train'?'Next lesson':'Next level')+' →'}
  $('ticket').innerHTML=`<div class="tkhead"><span>🏁 ${esc(d.t||'')}</span></div>`+h;const nb=$('nextBottom');nb.disabled=false;nb.textContent=nextTxt;nb.classList.remove('hidden');buildLevels();buildModes();
  if(window.ddParty&&ddParty.big)try{ddParty.big()}catch(e){}confetti();snd('win');hud();if(window.ddView)ddView.toQuestion($('ticket'),{behavior:'auto'})}
