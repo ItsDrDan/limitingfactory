@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <!-- ============================================================================
  LIMITING REAGENT FACTORY  ·  ItsDrDan  ·  CHEM 3A • 1A  ·  stoichiometry factory game (original design)
  Two parts bins feed a press that stamps out product molecules by the balanced equation (the blueprint).
@@ -60,7 +60,7 @@ button{-webkit-user-select:none;user-select:none;touch-action:manipulation}
 .zonecard{display:block;width:min(100%,280px);aspect-ratio:16/9;height:auto;object-fit:cover;margin:4px auto 8px;border-radius:12px;border:2px solid #e6d3a8}
 .mode b{font-size:17px;line-height:1.2}.mode small{font-size:12px;color:#4c5a65;font-weight:600}
 .main{display:grid;grid-template-columns:minmax(0,1fr) 340px;grid-template-areas:"card ref" "card jour" "card vid";gap:14px;align-items:start;margin-top:10px}
-#practice{grid-area:card;position:relative;overflow:hidden}#refPanel{grid-area:ref}#journey{grid-area:jour}#videoPanel{grid-area:vid}
+#practice{grid-area:card;position:relative;min-width:0;overflow:hidden;overflow:clip}#refPanel{grid-area:ref}#journey{grid-area:jour}#videoPanel{grid-area:vid}
 #practice:before{content:'';position:absolute;left:0;right:0;top:0;height:6px;background:linear-gradient(90deg,#e0675a,#f7c968,#43b6a8,#2f8fd0,#ad8cce)}
 .toprow{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .toprow h2{margin:0;font-size:25px;font-weight:900;flex:1 1 auto}
@@ -141,6 +141,19 @@ button{-webkit-user-select:none;user-select:none;touch-action:manipulation}
 @media(max-width:820px){.play{grid-template-columns:1fr}.fxcol{position:static}}
 @media(max-width:700px){.app{padding:10px}.card{padding:12px}.hero{padding:12px 14px}.subtitle{display:none}.logo{width:64px;flex-basis:64px}
  .btnrow{grid-template-columns:1fr 1fr}.btnrow .dd-btn{grid-column:1/-1}.toprow h2{font-size:21px}.prompt{font-size:16px}.sq{font-size:17px}.stat{min-width:0;flex:1}.goal{flex-basis:100%}}
+/* phones turned sideways and notches: safe-area padding, dvh, and short-height trims (2026-12-18 landscape pass) */
+body{min-height:100dvh}
+.app{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right));padding-bottom:max(40px,env(safe-area-inset-bottom))}
+.toast{bottom:calc(22px + env(safe-area-inset-bottom))}
+@media(max-width:700px){.app{padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}}
+@media(orientation:landscape) and (max-height:500px){
+ .app{padding-top:6px}.hero{padding:8px 14px;border-radius:18px}.logo{width:52px;flex-basis:52px}.subtitle{display:none}
+ .hud{margin:4px 0;gap:6px}.goal{min-height:38px;padding:3px 10px;font-size:14px}.stat{padding-top:2px;padding-bottom:2px;min-height:0}
+ .play{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.fxcol{position:sticky;top:4px}
+ .zonecard{width:min(100%,170px);margin:2px auto 6px}
+ #bp small,#fxNote{display:none}#bp{padding-top:6px;padding-bottom:6px}
+ .ov{padding:6px}.ov .box{max-height:calc(100dvh - 24px);overflow:auto}
+}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 <link rel="stylesheet" href="https://itsdrdan.github.io/games/brand/itsdrdan.css">
@@ -523,14 +536,14 @@ function snd(k){if(!ui.snd)return;try{AC=AC||new (window.AudioContext||window.we
 const ATOM_COL={H:'#ffffff',O:'#e8554e',N:'#4a7fe0',C:'#4d4d4d',Cl:'#4cc25a',Na:'#a66be0',Mg:'#6fc24a',Ca:'#58b89a',Fe:'#d9822b',Zn:'#8fa0b8',Al:'#b9c0c8',S:'#f2cf3c',Ag:'#c3c8d0',Li:'#c77dff',Ti:'#9aa4ae'};
 const OFFS={1:[[0,0]],2:[[-.55,0],[.55,0]],3:[[0,-.15],[-.8,.45],[.8,.45]],4:[[0,.05],[-.85,.5],[.85,.5],[0,-.9]],5:[[0,0],[-.9,0],[.9,0],[0,-.9],[0,.9]]};
 const FX={o:null,run:null,raf:0,end:false,sel:null,parts:[],mood:'idle',moodAt:0,endAt:0,lastF:0,vis0:true,img:{},
- init(){this.cv=$('fx');this.cx=this.cv.getContext('2d');this.bg=document.createElement('canvas');this.size();addEventListener('resize',()=>{clearTimeout(this.rt);this.rt=setTimeout(()=>this.size(),90)});
+ init(){this.cv=$('fx');this.cx=this.cv.getContext('2d');this.bg=document.createElement('canvas');this.size();const rs=()=>{clearTimeout(this.rt);this.rt=setTimeout(()=>this.size(),90)};addEventListener('resize',rs);addEventListener('orientationchange',rs);
   this.cv.addEventListener('click',e=>this.tap(e));
   ['por-rhea','por-rhea-think','por-rhea-cheer','por-rhea-oops'].forEach(n=>{const im=new Image();im.onload=()=>{this.img[n]=im;this.draw()};im.src='assets/'+n+'.webp'});
   if('IntersectionObserver'in window)new IntersectionObserver(es=>{this.vis0=es[0].isIntersecting;if(this.vis0)this.idle()}).observe(this.cv);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)this.idle()});this.idle()},
  /* gentle idle motion (Rhea, lights, steam): ~24 fps, only while the canvas is on screen; off with reduced motion */
  idle(){if(RM||this.iraf)return;const tick=now=>{this.iraf=0;if(!this.vis0||document.hidden)return;if(!this.run&&now-this.lastF>41){this.lastF=now;this.draw()}this.iraf=requestAnimationFrame(tick)};this.iraf=requestAnimationFrame(tick)},
- size(){const w=Math.max(260,this.cv.parentElement.clientWidth||320),h=Math.round(Math.max(210,Math.min(440,w*.6))),d=Math.min(2,window.devicePixelRatio||1);
+ size(){const w=Math.max(260,this.cv.parentElement.clientWidth||320),sl=innerHeight<=500&&innerWidth>innerHeight,h=Math.round(Math.max(sl?170:210,Math.min(440,w*.6,sl?innerHeight*.52:1e4))),d=Math.min(2,window.devicePixelRatio||1);
   this.cv.width=Math.round(w*d);this.cv.height=Math.round(h*d);this.cv.style.height=h+'px';this.cx.setTransform(d,0,0,d,0,0);this.w=w;this.h=h;this.d=d;this.paintBg();this.draw()},
  setOrder(o){cancelAnimationFrame(this.raf);this.o=o;this.hid=undefined;this.end=false;this.run=null;this.sel=null;this.parts=[];this.setMood('idle');this.draw()},
  setMood(m){this.mood=m;this.moodAt=performance.now();if(!this.iraf)this.draw()},
