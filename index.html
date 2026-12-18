@@ -481,8 +481,8 @@ const FLOOR=[
  {id:'f10',t:'Quality Control 3: work backward',z:'🔍',kind:'yield',opt:{v:'back'},n:4,video:'yield'},
  {id:'f11',t:'Leftover Bay',z:'📦',kind:'left',opt:{},n:4,video:'limiting'},
  {id:'f13',t:'Quality Control 4: two bins at % yield',z:'🔍',kind:'yield',opt:{v:'two'},n:4,video:'yield'},
- {id:'f14',t:'Order Desk: how much goes in?',z:'🔍',kind:'yield',opt:{v:'need'},n:4,video:'yield'},
- {id:'f15',t:'Leftover Bay 2: top it up',z:'📦',kind:'left',opt:{more:true},n:4,video:'limiting'},
+ {id:'f14',t:'Order Desk: how much goes in?',z:'🔍',kind:'yield',opt:{v:'need'},n:4,art:'zone-orderdesk',video:'yield'},
+ {id:'f15',t:'Leftover Bay 2: top it up',z:'📦',kind:'left',opt:{more:true},n:4,art:'zone-topup',video:'limiting'},
  {id:'f12',t:'Big Order (boss)',z:'👑',kind:'mix',opt:{},n:6,video:'limiting'}];
 const MIX=[['part',{}],['part',{left:true}],['mol',{}],['mol',{left:true}],['gram',{}],['gram',{trap:true}],['yield',{v:'full'}],['yield',{v:'back'}],['yield',{v:'pct'}],['left',{}],['yield',{v:'two'}],['yield',{v:'need'}],['left',{more:true}]];
 const CHECK_SET=[['part',{trap:true}],['part',{left:true}],['mol',{}],['mol',{left:true}],['gram',{}],['gram',{trap:true}],['yield',{v:'full'}],['yield',{v:'back'}],['yield',{v:'pct'}],['left',{}],['yield',{v:'two'}],['yield',{v:'need'}],['left',{more:true}]];
@@ -742,7 +742,7 @@ function hud(){const d=S.def;$('hOrder').textContent=S.mode==='rush'?S.rush.orde
  else if(S.mode==='daily')g.innerHTML=`📅 Daily Shift<span class="gp">🔥 ${P.daily.streak} day${P.daily.streak===1?'':'s'}</span>`;
  else g.innerHTML=`📝 Skill Check${S.o&&S.o.again?' · 🔁 a missed order':''}<span class="gp">${S.results.filter(r=>r.clean).length} right so far</span>`}
 const ZONE_ART={part:'zone-recipe',mol:'zone-mole',gram:'zone-scale',yield:'zone-qc',left:'zone-leftover'};
-function zoneArt(){if(S.mode!=='floor'||S.oi!==0)return '';const L=lvList(),d=L&&L[S.lv];if(!d||!ZONE_ART[d.kind]||(S.lv>0&&L[S.lv-1].kind===d.kind))return '';return `<img class="zonecard" src="assets/${ZONE_ART[d.kind]}.webp" alt="" width="1024" height="576" onerror="this.remove()">`}
+function zoneArt(){if(S.mode!=='floor'||S.oi!==0)return '';const L=lvList(),d=L&&L[S.lv];if(!d)return '';const k=d.art||ZONE_ART[d.kind];if(!k||(!d.art&&S.lv>0&&L[S.lv-1].kind===d.kind&&!L[S.lv-1].art))return '';return `<img class="zonecard" src="assets/${k}.webp" alt="" width="1024" height="576" onerror="this.remove()">`}
 function renderTicket(){const o=S.o,st=o.steps[S.si];
  let h=`<div class="tkhead"><span>🧾 ${S.mode==='rush'?'Rush order':'Order '+(S.oi+1)+(S.def.n?' of '+S.def.n:'')}</span><span class="kt">${o.label}${o.again?' · 🔁 back for review':''}</span></div>${zoneArt()}<p class="prompt">${o.prompt}</p>`;
  if(S.si)h+=`<ul class="done">${o.steps.slice(0,S.si).map(s=>`<li>✓ ${s.short}: <b>${s.type==='pick'?fh(s.answer):esc(s.shown)}</b></li>`).join('')}</ul>`;

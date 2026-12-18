@@ -61,10 +61,10 @@ The design is our own: a friendly cartoon chemistry workshop. Don't copy the loo
 
 The zone cards are for a later version (level intros). Logo, Rhea and the mode tiles come first.
 
-## E. Optional for v1.3 levels (not made yet; no ChatGPT this round)
+## E. Zone cards for the v1.3 levels (done 2026-12-17, v1.3.2)
 
-Same style as the zone cards above (1024 × 576, no transparency, no words in the picture). Not needed to play: these levels use the Quality Control and Leftover Bay cards for now.
+Same style as the zone cards above (1024 × 576, no transparency, no words in the picture). Made in ChatGPT 2026-12-17 and live in `assets/` as 1024 × 576 WebP. Full-size originals: `Study Games/Art source zips/limitingfactory-art-v1.3.zip`.
 
 - `zone-orderdesk.png`: Order Desk (Factory Floor level 13, "how much goes in?"). Rhea at a desk reading a long order slip, with an empty crate beside her marked by a dotted outline of the full amount. Behind her, a bin with a question mark scoop is being filled. The feeling is "work backward from what the customer wants".
 - `zone-topup.png`: Leftover Bay 2 (level 14, "top it up"). One bin has a few parts left in it; Rhea pours a small measured scoop of the other reactant into the press so the leftovers get used up exactly.
-- Wiring when they exist: in `index.html`, give the level its own `ZONE_ART` key (for example on the level object, `art:'zone-orderdesk'`) and have `zoneArt()` prefer `d.art` over `ZONE_ART[d.kind]`.
+- Wiring: each level object can name its own card (`art:'zone-orderdesk'`); `zoneArt()` prefers `d.art` over `ZONE_ART[d.kind]` and always shows a level's own card on its first order.
