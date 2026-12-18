@@ -79,6 +79,7 @@ function solveTwo(o) {
 
 function checkOrder(o, tag) {
   const st = id => o.steps.find(s => s.id === id);
+  { const all = plainText([o.prompt, ...o.sol, ...o.steps.flatMap(s => [s.q, s.why, ...s.hints, ...(s.traps || []).map(t => t.msg), ...Object.values(s.whyNot || {})])].join(' ')); const m = all.match(/\d\.\d{7,}/); ok(!m, tag + ': long float shown: ' + (m && m[0])); }
   for (const s of o.steps) {
     ok(s.hints && s.hints.length >= 2 && s.hints.every(Boolean), tag + ': step ' + s.id + ' needs 2 hints');
     ok(!!s.why && !!s.q, tag + ': step ' + s.id + ' needs a question and a why');

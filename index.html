@@ -243,6 +243,7 @@ const ri=(r,a,b)=>a+Math.floor(r()*(b-a+1)),rp=(r,a)=>a[Math.floor(r()*a.length)
 const eqBy=n=>EQS.find(e=>e.name===n);
 const co=(e,f)=>[...e.lhs,...e.rhs].find(x=>x[0]===f)[1];
 const p3=x=>Number(x.toPrecision(3));
+const dec=p=>String(Number((p/100).toPrecision(6)));   /* 87.4% → "0.874" (no 0.8740000000000001) */
 /* molar mass: the Yellow Sheet sum, rounded like Stoichiometry Quest's mm() (fewest decimal places of the atomic masses) */
 const mmDp=f=>Math.min(...Object.keys(FORMULAS[f]).map(e=>(MASSES[e].split('.')[1]||'').length));
 function mm(f){const a=FORMULAS[f];if(!a)throw Error('No formula for '+f);return Number(Object.entries(a).reduce((s,[e,n])=>s+Number(MASSES[e])*n,0).toFixed(mmDp(f)))}
@@ -357,7 +358,7 @@ const BUILD={
    const ch=chain(fmtC(g)+' g '+fh(lim),[['1 mol '+fh(lim),mmText(lim)+' g '+fh(lim)],[cp+' mol '+fh(P),cL+' mol '+fh(lim)],[mmText(P)+' g '+fh(P),'1 mol '+fh(P)]],'<b>'+fmtC(th)+' g '+fh(P)+'</b>');
    const chQ=chain(fmtC(g)+' g '+fh(lim),[['1 mol '+fh(lim),mmText(lim)+' g '+fh(lim)],[cp+' mol '+fh(P),cL+' mol '+fh(lim)],[mmText(P)+' g '+fh(P),'1 mol '+fh(P)]],'?');
    const T1=[];gramTraps(T1,B,nL,th);
-   const T2=[];addTrap(T2,th,act,'theory','That is the theoretical yield. The real run only makes '+fmtC(pct)+'% of it.');addTrap(T2,th/(pct/100),act,'divide','You divided by the percent. The real run makes <b>less</b> than the theoretical yield: actual = theoretical × % ÷ 100.');addTrap(T2,th*pct,act,'x100','Turn the percent into a decimal first ('+fmtC(pct)+'% = '+String(pct/100)+').');
+   const T2=[];addTrap(T2,th,act,'theory','That is the theoretical yield. The real run only makes '+fmtC(pct)+'% of it.');addTrap(T2,th/(pct/100),act,'divide','You divided by the percent. The real run makes <b>less</b> than the theoretical yield: actual = theoretical × % ÷ 100.');addTrap(T2,th*pct,act,'x100','Turn the percent into a decimal first ('+fmtC(pct)+'% = '+dec(pct)+').');
    return {B,amt:{[lim]:g},unit:'g',givenTxt:{[lim]:fmtC(g)+' g '+fh(lim),[ex]:'plenty of '+fh(ex)},
     prompt:`Blueprint: <b>${eqHtml(e)}</b>. Bin ${lim===B.a?'A':'B'} holds <b>${fmtC(g)} g ${fh(lim)}</b>; the other bin has plenty of ${fh(ex)} (excess). This line runs at <b>${fmtC(pct)}% yield</b>.`,
     steps:[numStep('theory','Theoretical yield',`What is the theoretical yield of ${fh(P)}?`,th,3,'g '+subTxt(P),T1,['grams → moles → moles of product → grams of product.',chQ],ch),
@@ -366,19 +367,19 @@ const BUILD={
   /* need (flipped): the crate must hold X g at Y% yield; how many grams of the limiting reactant go in? */
   if(v==='need'){const B=base(r,'yield',opt),{e,P,cp,lim,ex,cL}=B;const act=p3(rr(r,3,80)),pct=p3(rr(r,60,95));if(!plain(fmtC(act))||!plain(fmtC(pct)))return null;
    const th=act/(pct/100),thS=fmtC(th),need=th/mm(P)*cL/cp*mm(lim);if(!plain(thS)||!plain(fmtC(need))||need>400)return null;
-   const T1=[];addTrap(T1,act*pct/100,th,'shrink','The line loses some product, so you must <b>plan for more</b> than '+fmtC(act)+' g: theoretical = actual ÷ (% ÷ 100).');addTrap(T1,act/pct,th,'x100','Turn the percent into a decimal first ('+fmtC(pct)+'% = '+String(pct/100)+').');
+   const T1=[];addTrap(T1,act*pct/100,th,'shrink','The line loses some product, so you must <b>plan for more</b> than '+fmtC(act)+' g: theoretical = actual ÷ (% ÷ 100).');addTrap(T1,act/pct,th,'x100','Turn the percent into a decimal first ('+fmtC(pct)+'% = '+dec(pct)+').');
    const fac=[['1 mol '+fh(P),mmText(P)+' g '+fh(P)],[cL+' mol '+fh(lim),cp+' mol '+fh(P)],[mmText(lim)+' g '+fh(lim),'1 mol '+fh(lim)]];
    const ch=chain(thS+' g '+fh(P),fac,'<b>'+fmtC(need)+' g '+fh(lim)+'</b>'),chQ=chain(thS+' g '+fh(P),fac,'?');
    const T2=[];addTrap(T2,act/mm(P)*cL/cp*mm(lim),need,'noyield','You planned for exactly '+fmtC(act)+' g. At '+fmtC(pct)+'% yield the line has to aim for the <b>theoretical</b> amount, '+thS+' g.');
    addTrap(T2,th/mm(P)*mm(lim),need,'ratio',`You forgot the <b>${RATIO(B,lim,P)}</b> mole ratio.`);addTrap(T2,th/mm(P)*cp/cL*mm(lim),need,'flip','The mole ratio is upside down: mol '+fh(lim)+' goes on top.');addTrap(T2,th/mm(P)*cL/cp,need,'moles','That is in <b>moles</b> of '+fh(lim)+'. Multiply by its molar mass.');
    return {B,amt:{},unit:'g',givenTxt:{[lim]:'? g '+fh(lim),[ex]:'plenty of '+fh(ex)},
     prompt:`Blueprint: <b>${eqHtml(e)}</b>. An order needs <b>${fmtC(act)} g ${fh(P)}</b> in the crate. This line runs at <b>${fmtC(pct)}% yield</b>, and bin ${lim===B.a?'B':'A'} has plenty of ${fh(ex)}.`,
-    steps:[numStep('theory','Theoretical yield to aim for',`To end up with ${fmtC(act)} g at ${fmtC(pct)}% yield, what theoretical yield of ${fh(P)} must the line aim for?`,th,3,'g '+subTxt(P),T1,['actual = theoretical × % ÷ 100, so theoretical = actual ÷ (% ÷ 100). It must be <b>more</b> than '+fmtC(act)+' g.',fmtC(act)+' g ÷ '+String(pct/100)+' = ?'],fmtC(act)+' g ÷ '+String(pct/100)+' = <b>'+thS+' g '+fh(P)+'</b>'),
+    steps:[numStep('theory','Theoretical yield to aim for',`To end up with ${fmtC(act)} g at ${fmtC(pct)}% yield, what theoretical yield of ${fh(P)} must the line aim for?`,th,3,'g '+subTxt(P),T1,['actual = theoretical × % ÷ 100, so theoretical = actual ÷ (% ÷ 100). It must be <b>more</b> than '+fmtC(act)+' g.',fmtC(act)+' g ÷ '+dec(pct)+' = ?'],fmtC(act)+' g ÷ '+dec(pct)+' = <b>'+thS+' g '+fh(P)+'</b>'),
      numStep('need','Grams to load',`How many grams of ${fh(lim)} must go into its bin?`,need,3,'g '+subTxt(lim),T2,['Work backward: grams of product → moles of product → moles of '+fh(lim)+' → grams of '+fh(lim)+'. Molar masses: '+mmSum(P)+'; '+mmSum(lim)+'.',chQ],ch)],
-    sol:[fmtC(act)+' g ÷ '+String(pct/100)+' = <b>'+thS+' g '+fh(P)+'</b> (theoretical yield to aim for).',ch],vis:{cyc:4,tok:{[lim]:4*cL,[ex]:Math.min(18,4*B.cE+3)},crate:fmtC(act)+' g',pct,th:thS+' g',left:'excess left'},video:'yield',method:'stoich.yield',answers:{theory:th,need}}}
+    sol:[fmtC(act)+' g ÷ '+dec(pct)+' = <b>'+thS+' g '+fh(P)+'</b> (theoretical yield to aim for).',ch],vis:{cyc:4,tok:{[lim]:4*cL,[ex]:Math.min(18,4*B.cE+3)},crate:fmtC(act)+' g',pct,th:thS+' g',left:'excess left'},video:'yield',method:'stoich.yield',answers:{theory:th,need}}}
   /* two: two masses → limiting → theoretical yield → actual yield at Y% */
   if(v==='two'){const o=gramLike(r,Object.assign({},opt),'gram');if(!o)return null;const th=o.answers.prod,pct=p3(rr(r,55,94)),act=th*pct/100,P=o.B.P;if(!plain(fmtC(act))||!plain(fmtC(pct)))return null;
-   const T=[];addTrap(T,th,act,'theory','That is the theoretical yield. The real run only makes '+fmtC(pct)+'% of it.');addTrap(T,o.fromEx*pct/100,act,'excess','You started from the <b>excess</b> reactant. Use the theoretical yield from the limiting reactant.');addTrap(T,th/(pct/100),act,'divide','The real run makes <b>less</b>: actual = theoretical × % ÷ 100 (don\'t divide).');addTrap(T,th*pct,act,'x100','Turn the percent into a decimal first ('+fmtC(pct)+'% = '+String(pct/100)+').');
+   const T=[];addTrap(T,th,act,'theory','That is the theoretical yield. The real run only makes '+fmtC(pct)+'% of it.');addTrap(T,o.fromEx*pct/100,act,'excess','You started from the <b>excess</b> reactant. Use the theoretical yield from the limiting reactant.');addTrap(T,th/(pct/100),act,'divide','The real run makes <b>less</b>: actual = theoretical × % ÷ 100 (don\'t divide).');addTrap(T,th*pct,act,'x100','Turn the percent into a decimal first ('+fmtC(pct)+'% = '+dec(pct)+').');
    o.prompt+=` This line runs at <b>${fmtC(pct)}% yield</b>.`;
    o.steps.push(numStep('actual','Actual yield',`At ${fmtC(pct)}% yield, how many grams of ${fh(P)} really fill the crate?`,act,3,'g '+subTxt(P),T,['actual = theoretical × % yield ÷ 100. Use the theoretical yield from the <b>limiting</b> reactant.','your theoretical yield × '+frc(fmtC(pct),'100')+' = ?'],fmtC(th)+' g × '+frc(fmtC(pct),'100')+' = <b>'+fmtC(act)+' g '+fh(P)+'</b>'));
    o.sol.push(fmtC(th)+' g × '+frc(fmtC(pct),'100')+' = <b>'+fmtC(act)+' g '+fh(P)+'</b> (actual yield).');o.vis.pct=pct;o.vis.th=o.vis.crate;o.vis.crate=fmtC(act)+' g';o.video='yield';o.method='stoich.yield';o.answers.actual=act;return o}
