@@ -492,12 +492,12 @@ const UPG={belt:{t:'🏎️ Faster belt',d:'The line runs faster.',cost:[20,40,7
 const PAINT=['#f2a65a','#5fb3e6','#7cc47a','#c58be0','#e46a6a'];
 const TOUR_STEPS=[['#coursePick','Pick your class first.'],
  ['#modes','Go in order: Factory Training, then Factory Floor (and a 📅 Daily Shift), then Shift Rush and the Skill Check.'],
- ['#lvRow','Levels. Particles first, then moles, grams, % yield and leftovers. Stars show how clean your run was.'],
+ ['#lvRow','Levels. Particles first, then moles, grams, % yield and leftovers; later levels work backward (how much goes in?). Stars show how clean your run was. Missed orders come back a few orders later.'],
  ['#fxWrap','The factory. Two bins feed the press; it stamps out product by the blueprint. Tap a bin to pick it.'],
  ['#bp','The blueprint is the balanced equation: the recipe for every stamp.'],
  ['#ticket','Your order. Answer one step at a time. Wrong answers tell you what went wrong.'],
  ['#btnRow','Check your answer, 💡 Hint (free) or 👀 Show answer (no gears). The calculator is here too. After the last step, ▶ Run the line.'],
- ['#upgBtn','Spend ⚙ gears on a faster belt, bigger bins and paint.'],['#journey','Your XP, level and badges.']];
+ ['#upgBtn','Spend ⚙ gears on a faster belt, bigger bins and paint.'],['#journey','Your XP, level, badges and a mastery bar for each room.']];
 
 /* ================================ ENGINE ================================ */
 const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
