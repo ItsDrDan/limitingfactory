@@ -28,6 +28,12 @@ const atoms = f => { const o = {}; for (const [, e, n] of f.matchAll(/([A-Z][a-z
 const molar = f => { const a = atoms(f), dp = Math.min(...Object.keys(a).map(e => (K.MASSES[e].split('.')[1] || '').length)); return Number(Object.entries(a).reduce((s, [e, n]) => s + Number(K.MASSES[e]) * n, 0).toFixed(dp)); };
 const sfOf = s => { s = String(s).trim(); if (/×/.test(s)) s = s.split('×')[0].trim(); if (s.includes('.')) return s.replace('.', '').replace(/^0+/, '').length; return s.replace(/^0+/, '').replace(/0+$/, '').length; };
 const dpOf = s => s.includes('.') ? s.split('.')[1].length : 0;
+/* start − used worked on the printed strings with whole numbers (no floats), rounded half up to dp places */
+const subDec = (a, b, dp) => { const d = Math.max(dpOf(a), dpOf(b)), I = s => { const [w, f = ''] = s.split('.'); return Number(w + f.padEnd(d, '0')); };
+  const diff = I(a) - I(b), cut = d - dp, q = Math.floor(diff / 10 ** cut), rem = diff - q * 10 ** cut; return (q + (rem * 2 >= 10 ** cut ? 1 : 0)) / 10 ** dp; };
+const p3 = x => Number(x.toPrecision(3));
+/* what the game accepts (copied rule): within 1%, or within one unit in the last kept place on subtraction steps */
+const accepts = (st, v) => Math.abs(v - st.answer) <= Math.abs(st.answer) * .01 || (st.dp != null && Math.abs(v - st.answer) <= Math.pow(10, -st.dp) * 1.01);
 const plainText = h => String(h).replace(/<sub>(\d+)<\/sub>/g, '$1').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ');
 const gcd = (a, b) => b ? gcd(b, a % b) : a;
 
@@ -101,7 +107,7 @@ function checkOrder(o, tag) {
     const th1 = r.bins[lim].v / molar(lim) * coef(r, P) / coef(r, lim) * molar(P);
     const th2 = r.bins[lim].v * (1 / molar(lim)) * (coef(r, P) / coef(r, lim)) * molar(P);   // factor-by-factor, same chain
     ok(close(st('theory').answer, th1) && close(th1, th2), tag + ': back theoretical');
-    ok(close(st('actual').answer, th1 * pct / 100), tag + ': back actual yield'); ok(st('actual').answer < st('theory').answer, tag + ': actual below theoretical'); return;
+    ok(close(st('actual').answer, p3(th1) * pct / 100), tag + ': back actual yield (from the shown theoretical yield)'); ok(accepts(st('actual'), th1 * pct / 100), tag + ': back actual: full-precision answer not accepted'); ok(st('actual').answer < st('theory').answer, tag + ': actual below theoretical'); return;
   }
   if (o.kind === 'yield' && o.opt.v === 'need') {
     const m = r.t.match(/needs (\d+(?:\.\d+)?) g (\S+) in the crate\. This line runs at (\d+(?:\.\d+)?)% yield/), act = Number(m[1]), P = m[2], pct = Number(m[3]);
@@ -109,12 +115,13 @@ function checkOrder(o, tag) {
     ok(close(st('theory').answer, th), tag + ': need theoretical ' + st('theory').answer + ' vs ' + th); ok(st('theory').answer > act, tag + ': aim higher than the actual');
     const need1 = th / molar(P) * coef(r, R) / coef(r, P) * molar(R);                       // way 1: grams P → mol P → mol R → g R
     const need2 = (act / molar(P)) / (pct / 100) * (coef(r, R) / coef(r, P)) * molar(R);    // way 2: moles first, then scale up for the yield
-    ok(close(st('need').answer, need1) && close(need1, need2), tag + ': grams to load ' + st('need').answer + ' vs ' + need1);
+    const need0 = p3(th) / molar(P) * coef(r, R) / coef(r, P) * molar(R);                 // the chain printed in the solution starts from the shown theoretical yield
+    ok(close(st('need').answer, need0) && close(need1, need2), tag + ': grams to load ' + st('need').answer + ' vs ' + need0); ok(accepts(st('need'), need2), tag + ': need: full-precision answer not accepted');
     ok(sfOf(m[1]) === 3 && sfOf(m[3]) === 3, tag + ': need givens sig figs'); ok(st('need').sf === 3 && st('theory').sf === 3, tag + ': need answers carry 3 sig figs'); return;
   }
   const S = solveTwo(o);
   const act = st('actual');
-  if (act) { const pc = Number(r.t.match(/at (\d+(?:\.\d+)?)% yield/)[1]); ok(close(act.answer, S.th1 * pc / 100), tag + ': actual yield ' + act.answer + ' vs ' + S.th1 * pc / 100); ok(act.answer < S.th1, tag + ': actual below theoretical'); ok(act.sf === 3, tag + ': actual sig figs'); }
+  if (act) { const pc = Number(r.t.match(/at (\d+(?:\.\d+)?)% yield/)[1]); ok(close(act.answer, p3(S.th1) * pc / 100), tag + ': actual yield ' + act.answer + ' vs ' + p3(S.th1) * pc / 100); ok(accepts(act, S.th1 * pc / 100), tag + ': actual: full-precision answer not accepted'); ok(act.answer < S.th1, tag + ': actual below theoretical'); ok(act.sf === 3, tag + ': actual sig figs'); }
   ok(S.lim1 === S.lim2, tag + ': the two ways disagree on the limiting reactant (' + S.lim1 + ' vs ' + S.lim2 + ')');
   ok(close(S.th1, S.th2), tag + ': the two ways disagree on the theoretical yield');
   ok(st('lim').answer === S.lim1, tag + ': game says ' + st('lim').answer + ' is limiting, check says ' + S.lim1);
@@ -130,8 +137,10 @@ function checkOrder(o, tag) {
   const left = st('left');
   if (left) {
     if (S.u === 'n') ok(left.answer === S.start.v - S.used, tag + ': particles left');
-    else { const uS = K.fmtC(S.used, 3), dp = Math.min(dpOf(S.start.s), dpOf(uS)), want = Number((S.start.v - S.used).toFixed(dp));
-      ok(close(left.answer, want, 1e-9), tag + ': leftover ' + left.answer + ' vs ' + want);
+    else { const uS = K.fmtC(S.used, 3), dp = Math.min(dpOf(S.start.s), dpOf(uS)), want = subDec(S.start.s, uS, dp);
+      ok(close(left.answer, want, 1e-9), tag + ': leftover ' + left.answer + ' vs ' + want + ' (start − shown used)');
+      ok(left.dp === dp, tag + ': leftover step should carry its decimal places'); ok(accepts(left, S.start.v - S.used), tag + ': leftover: full-precision answer not accepted');
+      ok(accepts(left, Number((S.start.v - S.used).toFixed(dp))), tag + ': leftover: the rounded full-precision answer not accepted');
       ok(left.sf === sfOf(want.toFixed(dp)), tag + ': leftover sig figs ' + left.sf + ' vs ' + sfOf(want.toFixed(dp)) + ' (fewest decimal places)'); }
   }
   const more = st('more');
@@ -141,7 +150,7 @@ function checkOrder(o, tag) {
     ok(close(more.answer, m1) && close(m1, m2, 1e-6), tag + ': top-up ' + more.answer + ' vs ' + m1 + ' / ' + m2);
     ok(more.sf === ms, tag + ': top-up sig figs ' + more.sf + ' vs ' + ms); ok(sfOf(K.fmtC(more.answer, more.sf)) === ms, tag + ': top-up shown sig figs'); }
   const pct = st('pct');
-  if (pct) { const m = plainText(pct.q).match(/with (\d+(?:\.\d+)?) g/); const act = Number(m[1]); ok(close(pct.answer, act / S.th1 * 100), tag + ': % yield'); ok(act < S.th1, tag + ': actual below theoretical'); ok(sfOf(m[1]) === 3, tag + ': actual yield sig figs'); }
+  if (pct) { const m = plainText(pct.q).match(/with (\d+(?:\.\d+)?) g/); const act = Number(m[1]); ok(close(pct.answer, act / p3(S.th1) * 100), tag + ': % yield (from the shown theoretical yield)'); ok(accepts(pct, act / S.th1 * 100), tag + ': % yield: full-precision answer not accepted'); ok(act < S.th1, tag + ': actual below theoretical'); ok(sfOf(m[1]) === 3, tag + ': actual yield sig figs'); }
   if (prod && S.u !== 'n') ok(prod.sf === 3, tag + ': theoretical yield should carry 3 sig figs');
 }
 

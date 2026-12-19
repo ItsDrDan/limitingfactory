@@ -128,7 +128,7 @@ button{-webkit-user-select:none;user-select:none;touch-action:manipulation}
 .xprow{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;font-weight:800;font-size:14px}
 .track{height:12px;background:#ece5d6;border-radius:99px;overflow:hidden}.fill{height:100%;width:0;background:linear-gradient(90deg,#8fd8c8,#f7c968);transition:width .3s}
 .badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-top:10px}
-.bdg{border:2px dashed #d5dce2;border-radius:12px;padding:7px 9px;font-size:12.5px;opacity:.55;background:#fff}.bdg.got{opacity:1;border:2px solid #f0cf86;background:#fff8e6}.bdg b{display:block;font-size:13.5px}
+.bdg{border:2px dashed #c3ccd5;border-radius:12px;padding:7px 9px;font-size:12.5px;color:#5b6470;background:#f7f9fb}.bdg.got{opacity:1;border:2px solid #f0cf86;background:#fff8e6}.bdg b{display:block;font-size:13.5px}
 .vidcard{background:linear-gradient(120deg,#fff7ef,#fdf0f4);border:1px solid #f1d9cf;border-radius:14px;padding:9px 12px;margin-bottom:10px}
 .vidcard small{display:block;font-size:11.5px;font-weight:900;text-transform:uppercase;color:#c0645a}
 .vwrap{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#222}.vwrap iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
@@ -273,6 +273,8 @@ function sfC(s){let t=String(s).trim().replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻�
 function fmtC(x,s=3){if(!Number.isFinite(x))return '—';if(x===0)return '0';const r=Number(x.toPrecision(s)),e=Math.floor(Math.log10(Math.abs(r))),fx=r.toFixed(Math.max(0,s-1-e));
  if(e>=5||e<=-4||e>=s||(!fx.includes('.')&&fx.endsWith('0'))){const [m,p]=r.toExponential(s-1).split('e');return m+' × 10'+String(Number(p)).replace(/[0-9-]/g,c=>c==='-'?'⁻':SUPS[c])}return fx}
 const dpOf=s=>s.includes('.')?s.split('.')[1].length:0;
+/* leftovers are worked from the numbers the student sees (start − shown "used"), rounded half up on the decimal value */
+const rdp=(x,dp)=>Math.round(Number((x*Math.pow(10,dp)).toPrecision(12)))/Math.pow(10,dp);
 const plain=s=>!/×/.test(s);   /* number display rule: givens are regular numbers */
 const frc=(a,b)=>(typeof ddMath!=='undefined'&&ddMath.fr)?ddMath.fr(a,b):'<span class="frc"><span>'+a+'</span><span>'+b+'</span></span>';
 /* a conversion chain: start × factor × factor = end */
@@ -346,10 +348,10 @@ const BUILD={
   {const T=[];addTrap(T,from[ex],ans,'excess',`That is what the <b>excess</b> reactant could make. The excess reactant doesn't set the yield.`);addTrap(T,nL,ans,'ratio',`You forgot the ${RATIO(B,P,lim)} ratio.`);addTrap(T,nL*cL/cp,ans,'flip','The mole ratio is upside down: put mol product on top.');addTrap(T,ans*mm(P),ans,'grams','That is in grams. This order asks for <b>moles</b>.');
    steps.push(numStep('prod','Moles of product',`How many moles of ${fh(P)} can the line make (the theoretical yield)?`,ans,3,'mol '+subTxt(P),T,['The limiting reactant sets the yield.',chQ(lim)],ch(lim)))}
   let left=null;
-  if(opt.left){const used=nL*cE/cL,dp=Math.min(dpOf(fmtC(nE)),dpOf(fmtC(used)));left=Number((nE-used).toFixed(dp));const sf=sfC(left.toFixed(dp));
+  if(opt.left){const used=nL*cE/cL,dp=Math.min(dpOf(fmtC(nE)),dpOf(fmtC(used)));left=rdp(Number(fmtC(nE))-Number(fmtC(used)),dp);const sf=sfC(left.toFixed(dp));
    if(!(left>0)||sf<2||!plain(fmtC(used)))return null;const T=[];addTrap(T,used,left,'used',`That is the ${fh(ex)} <b>used</b>. Leftover = start − used.`);addTrap(T,nE+used,left,'added','Leftover = start − used: subtract.');addTrap(T,left*mm(ex),left,'grams','That is in grams. This order asks for moles.');
    const uc=chain(fmtC(nL)+' mol '+fh(lim),[[cE+' mol '+fh(ex),cL+' mol '+fh(lim)]],fmtC(used)+' mol '+fh(ex)+' used');
-   steps.push(numStep('left','Leftover',`How many moles of the excess reactant, ${fh(ex)}, are left over?`,left,sf,'mol '+subTxt(ex),T,['Find the moles the limiting reactant uses up, then start − used.',chain(fmtC(nL)+' mol '+fh(lim),[[cE+' mol '+fh(ex),cL+' mol '+fh(lim)]],'? used')],uc+'; '+fmtC(nE)+' − '+fmtC(used)+' = <b>'+left.toFixed(dp)+' mol '+fh(ex)+' left</b> (subtracting: keep the fewest decimal places).'))}
+   steps.push(numStep('left','Leftover',`How many moles of the excess reactant, ${fh(ex)}, are left over?`,left,sf,'mol '+subTxt(ex),T,['Find the moles the limiting reactant uses up, then start − used.',chain(fmtC(nL)+' mol '+fh(lim),[[cE+' mol '+fh(ex),cL+' mol '+fh(lim)]],'? used')],uc+'; '+fmtC(nE)+' − '+fmtC(used)+' = <b>'+left.toFixed(dp)+' mol '+fh(ex)+' left</b> (subtracting: keep the fewest decimal places).',{dp}))}
   const kv=Math.max(2,Math.min(5,Math.floor(12/Math.max(cL,cE,cp)))),exT=Math.min(18,Math.max(kv*cE+1,Math.round(kv*cE*nE/(nL*cE/cL))));
   return {B,amt:n,unit:'mol',givenTxt:{[a]:fmtC(n[a])+' mol '+fh(a),[b]:fmtC(n[b])+' mol '+fh(b)},
    prompt:`Blueprint: <b>${eqHtml(e)}</b>. Bin A holds <b>${fmtC(n[a])} mol ${fh(a)}</b>; bin B holds <b>${fmtC(n[b])} mol ${fh(b)}</b>.`,
@@ -366,7 +368,7 @@ const BUILD={
    return {B,amt:{},unit:'pct',givenTxt:{},prompt:`Blueprint: <b>${eqHtml(e)}</b>. The line <i>should</i> make <b>${fmtC(th)} g ${fh(P)}</b> (theoretical yield). The real run filled the crate with <b>${fmtC(act)} g</b>.`,
     steps:[numStep('pct','% yield','What is the percent yield?',ans,3,'%',T,['% yield = actual yield ÷ theoretical yield × 100%.',frc(fmtC(act)+' g',fmtC(th)+' g')+' × 100% = ?'],frc(fmtC(act)+' g',fmtC(th)+' g')+' × 100% = <b>'+fmtC(ans)+'%</b>')],
     sol:[frc(fmtC(act)+' g actual',fmtC(th)+' g theoretical')+' × 100% = <b>'+fmtC(ans)+'%</b>'],vis:{cyc:4,tok:null,yieldOnly:true,crate:fmtC(act)+' g',pct:ans,th:fmtC(th)+' g'},video:'yield',method:'stoich.yield',answers:{pct:ans}}}
-  if(v==='back'){const B=base(r,'yield',opt),{e,P,cp,lim,ex,cL}=B;const g=p3(rr(r,2,60));if(!plain(fmtC(g)))return null;const nL=g/mm(lim),th=nL*cp/cL*mm(P),pct=p3(rr(r,60,95)),act=th*pct/100;
+  if(v==='back'){const B=base(r,'yield',opt),{e,P,cp,lim,ex,cL}=B;const g=p3(rr(r,2,60));if(!plain(fmtC(g)))return null;const nL=g/mm(lim),th=nL*cp/cL*mm(P),pct=p3(rr(r,60,95)),act=p3(th)*pct/100;
    if(!plain(fmtC(th))||!plain(fmtC(act))||!plain(fmtC(pct)))return null;
    const ch=chain(fmtC(g)+' g '+fh(lim),[['1 mol '+fh(lim),mmText(lim)+' g '+fh(lim)],[cp+' mol '+fh(P),cL+' mol '+fh(lim)],[mmText(P)+' g '+fh(P),'1 mol '+fh(P)]],'<b>'+fmtC(th)+' g '+fh(P)+'</b>');
    const chQ=chain(fmtC(g)+' g '+fh(lim),[['1 mol '+fh(lim),mmText(lim)+' g '+fh(lim)],[cp+' mol '+fh(P),cL+' mol '+fh(lim)],[mmText(P)+' g '+fh(P),'1 mol '+fh(P)]],'?');
@@ -379,7 +381,7 @@ const BUILD={
     sol:[ch,fmtC(th)+' g × '+frc(fmtC(pct),'100')+' = <b>'+fmtC(act)+' g '+fh(P)+'</b> (actual yield).'],vis:{cyc:4,tok:{[lim]:4*cL,[ex]:Math.min(18,4*B.cE+3)},crate:fmtC(act)+' g',pct,th:fmtC(th)+' g',left:'excess left'},video:'yield',method:'stoich.yield',answers:{theory:th,actual:act}}}
   /* need (flipped): the crate must hold X g at Y% yield; how many grams of the limiting reactant go in? */
   if(v==='need'){const B=base(r,'yield',opt),{e,P,cp,lim,ex,cL}=B;const act=p3(rr(r,3,80)),pct=p3(rr(r,60,95));if(!plain(fmtC(act))||!plain(fmtC(pct)))return null;
-   const th=act/(pct/100),thS=fmtC(th),need=th/mm(P)*cL/cp*mm(lim);if(!plain(thS)||!plain(fmtC(need))||need>400)return null;
+   const th=act/(pct/100),thS=fmtC(th),need=Number(thS)/mm(P)*cL/cp*mm(lim);if(!plain(thS)||!plain(fmtC(need))||need>400)return null;
    const T1=[];addTrap(T1,act*pct/100,th,'shrink','The line loses some product, so you must <b>plan for more</b> than '+fmtC(act)+' g: theoretical = actual ÷ (% ÷ 100).');addTrap(T1,act/pct,th,'x100','Turn the percent into a decimal first ('+fmtC(pct)+'% = '+dec(pct)+').');
    const fac=[['1 mol '+fh(P),mmText(P)+' g '+fh(P)],[cL+' mol '+fh(lim),cp+' mol '+fh(P)],[mmText(lim)+' g '+fh(lim),'1 mol '+fh(lim)]];
    const ch=chain(thS+' g '+fh(P),fac,'<b>'+fmtC(need)+' g '+fh(lim)+'</b>'),chQ=chain(thS+' g '+fh(P),fac,'?');
@@ -391,13 +393,13 @@ const BUILD={
      numStep('need','Grams to load',`How many grams of ${fh(lim)} must go into its bin?`,need,3,'g '+subTxt(lim),T2,['Work backward: grams of product → moles of product → moles of '+fh(lim)+' → grams of '+fh(lim)+'. Molar masses: '+mmSum(P)+'; '+mmSum(lim)+'.',chQ],ch)],
     sol:[fmtC(act)+' g ÷ '+dec(pct)+' = <b>'+thS+' g '+fh(P)+'</b> (theoretical yield to aim for).',ch],vis:{cyc:4,tok:{[lim]:4*cL,[ex]:Math.min(18,4*B.cE+3)},crate:fmtC(act)+' g',pct,th:thS+' g',left:'excess left'},video:'yield',method:'stoich.yield',answers:{theory:th,need}}}
   /* two: two masses → limiting → theoretical yield → actual yield at Y% */
-  if(v==='two'){const o=gramLike(r,Object.assign({},opt),'gram');if(!o)return null;const th=o.answers.prod,pct=p3(rr(r,55,94)),act=th*pct/100,P=o.B.P;if(!plain(fmtC(act))||!plain(fmtC(pct)))return null;
+  if(v==='two'){const o=gramLike(r,Object.assign({},opt),'gram');if(!o)return null;const th=o.answers.prod,pct=p3(rr(r,55,94)),act=p3(th)*pct/100,P=o.B.P;if(!plain(fmtC(act))||!plain(fmtC(pct)))return null;
    const T=[];addTrap(T,th,act,'theory','That is the theoretical yield. The real run only makes '+fmtC(pct)+'% of it.');addTrap(T,o.fromEx*pct/100,act,'excess','You started from the <b>excess</b> reactant. Use the theoretical yield from the limiting reactant.');addTrap(T,th/(pct/100),act,'divide','The real run makes <b>less</b>: actual = theoretical × % ÷ 100 (don\'t divide).');addTrap(T,th*pct,act,'x100','Turn the percent into a decimal first ('+fmtC(pct)+'% = '+dec(pct)+').');
    o.prompt+=` This line runs at <b>${fmtC(pct)}% yield</b>.`;
    o.steps.push(numStep('actual','Actual yield',`At ${fmtC(pct)}% yield, how many grams of ${fh(P)} really fill the crate?`,act,3,'g '+subTxt(P),T,['actual = theoretical × % yield ÷ 100. Use the theoretical yield from the <b>limiting</b> reactant.','your theoretical yield × '+frc(fmtC(pct),'100')+' = ?'],fmtC(th)+' g × '+frc(fmtC(pct),'100')+' = <b>'+fmtC(act)+' g '+fh(P)+'</b>'));
    o.sol.push(fmtC(th)+' g × '+frc(fmtC(pct),'100')+' = <b>'+fmtC(act)+' g '+fh(P)+'</b> (actual yield).');o.vis.pct=pct;o.vis.th=o.vis.crate;o.vis.crate=fmtC(act)+' g';o.video='yield';o.method='stoich.yield';o.answers.actual=act;return o}
   /* full: two masses → limiting → theoretical → % yield from a short "real" run */
-  const o=gramLike(r,Object.assign({},opt),'gram');if(!o)return null;const th=o.answers.prod,act=p3(th*rr(r,.6,.95));if(!plain(fmtC(act)))return null;const ans=act/th*100,P=o.B.P;
+  const o=gramLike(r,Object.assign({},opt),'gram');if(!o)return null;const th=o.answers.prod,act=p3(th*rr(r,.6,.95));if(!plain(fmtC(act)))return null;const ans=act/p3(th)*100,P=o.B.P;
   const T=[];addTrap(T,th/act*100,ans,'flip','Upside down: % yield = actual ÷ theoretical × 100%.');addTrap(T,act/o.fromEx*100,ans,'excess','You used what the <b>excess</b> reactant could make. The theoretical yield comes from the limiting reactant.');addTrap(T,act/th,ans,'x100','Multiply by 100% for a percent.');
   o.steps.push(numStep('pct','% yield',`The real run filled the crate with <b>${fmtC(act)} g ${fh(P)}</b>. What is the percent yield?`,ans,3,'%',T,['% yield = actual ÷ theoretical × 100%. Use YOUR theoretical yield from the limiting reactant.',frc(fmtC(act)+' g','theoretical g')+' × 100% = ?'],frc(fmtC(act)+' g',fmtC(th)+' g')+' × 100% = <b>'+fmtC(ans)+'%</b>'));
   o.sol.push(frc(fmtC(act)+' g actual',fmtC(th)+' g theoretical')+' × 100% = <b>'+fmtC(ans)+'%</b>');o.vis.pct=ans;o.vis.th=o.vis.crate;o.vis.crate=fmtC(act)+' g';o.video='yield';o.method='stoich.yield';o.answers.pct=ans;return o}};
@@ -430,7 +432,7 @@ function gramLike(r,opt,kind){const B=base(r,kind==='left'?'gram':kind,opt),{e,a
   vis:null,video:'limiting',method:'stoich.limiting',answers:{lim,prod:ans}};
  if(kind!=='left'){const T=[];addTrap(T,from[ex],ans,'excess',`That is what the <b>excess</b> reactant (${fh(ex)}) could make. The excess reactant doesn't set the yield: use the <b>smaller</b> amount.`);gramTraps(T,B,nL,ans);
   steps.push(numStep('prod','Theoretical yield',`What is the theoretical yield of ${fh(P)} (the most the line can make)?`,ans,3,'g '+subTxt(P),T,['Take the limiting reactant all the way to grams of product.',chQ(lim)],ch(lim)))}
- else{const used=nL*cE/cL*mm(ex),uS=fmtC(used),dp=Math.min(dpOf(fmtC(gE)),dpOf(uS));if(!plain(uS))return null;const left=Number((gE-used).toFixed(dp)),sf=sfC(left.toFixed(dp));
+ else{const used=nL*cE/cL*mm(ex),uS=fmtC(used),dp=Math.min(dpOf(fmtC(gE)),dpOf(uS));if(!plain(uS))return null;const left=rdp(Number(fmtC(gE))-Number(uS),dp),sf=sfC(left.toFixed(dp));
   if(!(left>0)||sf<2||left<gE*.08)return null;
   const uf=[['1 mol '+fh(lim),mmText(lim)+' g '+fh(lim)],[cE+' mol '+fh(ex),cL+' mol '+fh(lim)],[mmText(ex)+' g '+fh(ex),'1 mol '+fh(ex)]];
   const uc=chain(fmtC(gL)+' g '+fh(lim),uf,uS+' g '+fh(ex)+' used');
@@ -726,7 +728,7 @@ const lvList=()=>S.mode==='train'?TRAIN:S.mode==='floor'?FLOOR:null;
 function buildLevels(){const L=lvList();$('lvRow').classList.toggle('hidden',!L);if(!L)return;
  $('lvRow').innerHTML=L.map((l,i)=>{const st=P.stars[S.course+':'+l.id]||0,dn=S.mode==='train'?J.trained[l.id]:st;return `<button type="button" class="lv ${i===S.lv?'on':''}" data-i="${i}" aria-pressed="${i===S.lv}" title="${esc(l.t)}"><span class="z">${l.z}</span>${i+1}<small>${S.mode==='train'?(dn?'✓':''):'★'.repeat(st)}</small></button>`}).join('');
  $('lvRow').querySelectorAll('.lv').forEach(b=>b.onclick=()=>{S.lv=Number(b.dataset.i);ui.lv[S.mode]=S.lv;saveUI();startMode();goTop()})}
-function defFor(){if(S.tryK){const t=TRY[S.tryK];S.tryK=null;return {id:'try',t:'Card type: '+t[0],z:'🃏',kind:t[1][0],opt:t[1][1],n:3,video:'limiting'}}
+function defFor(){if(S.tryK){const t=TRY[S.tryK];S.lastTry=S.tryK;S.tryK=null;return {id:'try',t:'Card type: '+t[0],z:'🃏',kind:t[1][0],opt:t[1][1],n:3,video:'limiting'}}
  if(S.mode==='train'||S.mode==='floor'){const L=lvList();S.lv=Math.min(L.length-1,Math.max(0,ui.lv[S.mode]||0));return L[S.lv]}
  if(S.mode==='daily'){const d=today(),seed=hashStr(d+S.course);return {id:'daily',t:'Daily Shift '+d,n:5,list:DAILY_SET.map((x,i)=>{const alt=Array.isArray(x[0])?x[(seed>>>(i+2))%x.length]:x;return {kind:alt[0],opt:alt[1],seed:seed+i*101}}),video:'limiting'}}
  if(S.mode==='check'){const miss=P.missed.filter(m=>m.course===S.course).slice(0,4),rest=shuf(CHECK_SET).slice(0,10-miss.length).map(([k,o])=>({kind:k,opt:o}));
@@ -743,7 +745,7 @@ function startMode(){clearInterval(S.timer);$('ov').classList.add('hidden');S.de
 const RECENT=[];
 function newOrder(){let sp=specAt(S.oi);
  /* spaced review: on the Factory Floor, one missed order that is due (4+ orders after the miss) comes back per level */
- if(S.mode==='floor'&&S.oi>0&&!S.reviewDone){const m=P.missed.find(m=>m.course===S.course&&(m.due==null||m.due<=J.orders));if(m){S.reviewDone=true;sp={kind:m.kind,opt:m.opt,seed:m.seed,again:true}}}
+ if(S.mode==='floor'&&S.def.id!=='try'&&S.oi>0&&!S.reviewDone){const m=P.missed.find(m=>m.course===S.course&&(m.due==null||m.due<=J.orders));if(m){S.reviewDone=true;sp={kind:m.kind,opt:m.opt,seed:m.seed,again:true}}}
  const opt=Object.assign({},sp.opt,{course:S.course});let o;
  try{if(sp.seed!=null)o=makeOrder(sp.kind,opt,sp.seed);else{for(let k=0;k<12;k++){const c=makeOrder(sp.kind,opt);if(!o)o=c;if(!RECENT.includes(c.B.e.name)){o=c;break}}}}catch(e){o=makeOrder('gram',{course:S.course})}
  RECENT.push(o.B.e.name);if(RECENT.length>5)RECENT.shift();
@@ -776,7 +778,7 @@ function check(){if(S.phase!=='step')return;const st=S.o.steps[S.si];
  const raw=$('numIn').value,v=parseNum(raw);
  if(!String(raw).trim())return fb('bad','Type your answer first.');
  if(isNaN(v))return fb('bad',CP?CP.notNumberMsg(raw,'2.45'):'Type a number, like 2.45.');
- const ok=st.sf?(Math.abs(v-st.answer)<=Math.abs(st.answer)*.01||Math.abs(v-Number(st.answer.toPrecision(st.sf)))<=Math.abs(st.answer)*1e-9||(st.dp!=null&&Math.abs(v-st.answer)<=Math.pow(10,-st.dp)*.51)):Math.abs(v-st.answer)<1e-9;
+ const ok=st.sf?(Math.abs(v-st.answer)<=Math.abs(st.answer)*.01||Math.abs(v-Number(st.answer.toPrecision(st.sf)))<=Math.abs(st.answer)*1e-9||(st.dp!=null&&Math.abs(v-st.answer)<=Math.pow(10,-st.dp)*1.01)):Math.abs(v-st.answer)<1e-9;
  if(ok){if(st.sf&&sfCount(raw)!==st.sf){if(!S.sfNoted){S.sfNoted=1}return fb('bad',CP?CP.sfCloseMsg(raw,st.sf,esc(fmtC(st.answer,st.sf))+' '+esc(st.unit)):`✏️ Your math is right! Now round to <b>${st.sf} significant figures</b>.`)}return stepRight(false)}
  if(!st.sf&&!Number.isInteger(v))return missStep('other','🔎 Particles come in whole numbers. '+st.hints[0]);
  const t=trapFor(st,v);if(t)return missStep(t.slip,'🔎 '+t.msg+' Try again.');
@@ -789,14 +791,14 @@ function orderDone(st,assisted){const o=S.o,clean=!S.orderMiss&&!S.orderShown;FX
  ddLog(clean,S.firstSlip||'other');award(clean);
  if(S.mode!=='train'){P.mast=P.mast||{};P.mast[o.kind]=(P.mast[o.kind]||[]).concat(clean?1:0).slice(-10)}
  if(o.again){if(clean)P.missed=P.missed.filter(m=>!(m.seed===o.seed&&m.kind===o.kind));else{const m=P.missed.find(m=>m.seed===o.seed&&m.kind===o.kind);if(m)m.due=J.orders+4}}
- else if(!clean&&S.mode!=='check'&&S.mode!=='train')addMissed(o);saveP();renderMast();
+ else if(!clean&&S.mode!=='train')addMissed(o);saveP();renderMast();
  S.results.push({o,clean});if(S.mode==='rush')S.rush.orders++;
  const card=window.ddMethod&&ddMethod.has&&ddMethod.has(o.method)?ddMethod.html(o.method):'';
  fb('good',`${clean?'✅ <b>Order complete!</b> ⚙ +5 bonus.':assisted?'👀 Here it is.':'✅ <b>Order complete.</b>'} ${st.why}<ol class="sol">${o.sol.map(x=>`<li>${x}</li>`).join('')}</ol>${card}<button class="linkbtn" onclick="openVideo()">🎥 Watch Dr. Dan explain it</button>`);
  renderTicket();$('btnRow').classList.add('hidden');const nb=$('nextBottom');nb.disabled=false;nb.textContent='▶ Run the line';nb.classList.remove('hidden');hud();
  if(clean){snd('ok');confetti()}if(S.mode==='rush')return runLine();nb.focus({preventScroll:true})}
 function runLine(){S.phase='running';const nb=$('nextBottom');nb.disabled=true;nb.textContent='Running… (tap the factory to skip)';
- FX.play(()=>{S.phase='ran';snd('ding');const last=S.def.n&&S.oi+1>=S.def.n;nb.disabled=false;nb.textContent=last?'Finish ✓':S.mode==='rush'?'Next rush order →':'Next order →';sr('The line ran. '+txtOf(S.o.vis&&S.o.vis.crate||''));
+ FX.play(()=>{if(S.phase==='over'||S.mode==='rush'&&Date.now()>=S.rush.end){if(S.phase!=='over')endRush();return}S.phase='ran';snd('ding');const last=S.def.n&&S.oi+1>=S.def.n;nb.disabled=false;nb.textContent=last?'Finish ✓':S.mode==='rush'?'Next rush order →':'Next order →';sr('The line ran. '+txtOf(S.o.vis&&S.o.vis.crate||''));
   if(S.mode==='rush'){if(Date.now()<S.rush.end&&S.rush.strikes<3)setTimeout(()=>{if(S.phase==='ran'&&S.mode==='rush'){S.oi++;newOrder()}},500)}})}
 function addMissed(o){if(P.missed.some(m=>m.seed===o.seed&&m.kind===o.kind))return;P.missed.unshift({kind:o.kind,opt:Object.assign({},o.opt,{guided:false,course:undefined}),seed:o.seed,course:S.course,due:J.orders+4});P.missed=P.missed.slice(0,20)}
 function advance(){if(S.def.n&&S.oi+1>=S.def.n)return levelDone();S.oi++;newOrder();goTop()}
@@ -823,7 +825,7 @@ function levelDone(){S.phase='levelDone';const d=S.def,bad=S.levelMiss+S.levelSh
   if(S.mode==='daily'){const t=today(),y=new Date(Date.now()-864e5),ys=y.getFullYear()+'-'+String(y.getMonth()+1).padStart(2,'0')+'-'+String(y.getDate()).padStart(2,'0');if(P.daily.last!==t){P.daily.streak=P.daily.last===ys?P.daily.streak+1:1;P.daily.last=t}}
   saveP();badgeCheck();const L=lvList(),more=L&&S.lv+1<L.length;
   h=`<div class="summary">${ART('por-rhea-cheer','cheer','Rhea cheering')}<div class="stars">${S.mode==='train'?'🎓':'★'.repeat(stars)+'☆'.repeat(3-stars)}</div><p><b>${S.mode==='train'?'Lesson done!':S.mode==='daily'?'Shift done! See you tomorrow.':'Level done!'}</b> ${bad===0?'A clean run: no misses.':bad+' miss'+(bad>1?'es':'')+' or shown answers.'+(S.mode!=='train'?' Missed orders come back for review a few orders later and in the 📝 Skill Check.':'')}</p>${S.mode==='floor'&&ZONES.find(z=>z[0]===S.def.kind)?'<div class="mast sumMast">'+mastRow(ZONES.find(z=>z[0]===S.def.kind))+'</div>':''}</div>`;
-  if(more)nextTxt=(S.mode==='train'?'Next lesson':'Next level')+' →'}
+  if(more&&d.id!=='try')nextTxt=(S.mode==='train'?'Next lesson':'Next level')+' →'}
  $('ticket').innerHTML=`<div class="tkhead"><span>🏁 ${esc(d.t||'')}</span></div>`+h;const nb=$('nextBottom');nb.disabled=false;nb.textContent=nextTxt;nb.classList.remove('hidden');buildLevels();buildModes();
  if(window.ddParty&&ddParty.big)try{ddParty.big()}catch(e){}confetti();snd('win');hud();if(window.ddView)ddView.toQuestion($('ticket'),{behavior:'auto'})}
 function rushTick(){if(S.mode!=='rush'){clearInterval(S.timer);return}hud();if(Date.now()>=S.rush.end)endRush()}
@@ -834,7 +836,7 @@ function nextTap(){const ph=S.phase;
  if(ph==='intro'){S.phase='step';S.oi=0;newOrder();return goTop()}
  if(ph==='ready')return runLine();
  if(ph==='ran'){if(S.mode==='rush'){S.oi++;newOrder();return goTop()}return advance()}
- if(ph==='levelDone'){const L=lvList();if(L&&S.lv+1<L.length){S.lv++;ui.lv[S.mode]=S.lv;saveUI()}startMode();return goTop()}
+ if(ph==='levelDone'){if(S.def&&S.def.id==='try'){S.tryK=S.lastTry;startMode();return goTop()}const L=lvList();if(L&&S.lv+1<L.length){S.lv++;ui.lv[S.mode]=S.lv;saveUI()}startMode();return goTop()}
  if(ph==='over'){startMode();return goTop()}}
 
 /* ---------- upgrades ---------- */
