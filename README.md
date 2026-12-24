@@ -10,7 +10,7 @@ Two parts bins feed a press that stamps out product by the balanced equation (th
 - Zones: 🧩 Recipe Room (particles) → 🧪 Mole Floor → ⚖️ Scale Room (grams) → 🔍 Quality Control (% yield, work backward) → 📦 Leftover Bay.
 - Modes: 🎓 Factory Training (6 lessons) → 🏭 Factory Floor (15 levels, stars) + 📅 Daily Shift → ⏱️ Shift Rush + 📝 Skill Check (missed orders come back).
 - ⚙ Gears buy a faster belt, bigger bins, overtime and paint (speed and looks only).
-- Reuses: Stoichiometry Quest's equations and atomic masses (copied; the check keeps them in step), methods.v1.js, calc.v1.js, mathfmt.v1.js, chemparse, tour.v2, track, present, embed, party.
+- Reuses: Stoichiometry Quest's equations and atomic masses (copied; the check keeps them in step), methods.v1.js, calc.v2.js, mathfmt.v1.js, chemparse, tour.v2, track, present, embed, party.
 - Deep links: `?course=1A|3A`, `&mode=train|floor|daily|rush|check`, `&level=N`, or `&try=CODE` for 3 orders of one card type (codes: part, parttrap, partleft, mol, molleft, gram, gramtrap, pct, full, back, two, need, left, more; see `TRY` in index.html). Add `&mute=1` for silent test runs.
 - Vetting: `vet.html` is Dr. Dan's checklist before the game goes on the Study Hub: one muted deep link per mode, lesson, level and card type (45), a tick box beside each, a notes box; ticks and notes stay in that browser only. Rebuild it after changing levels with `node tools/make-vet.js`.
 - Check: `node tools/check.js [rounds]` re-solves every order two ways from the prompt's numbers, checks sig figs, traps (none within 3%), data vs `../stoichiometry`, and same-seed repeats. In the browser console, `audit()` runs a quick version.
